@@ -48,8 +48,9 @@ function renderProfile() {
 async function emailAction(fn, okKey) {
   const inp = $('emailIn'), msg = $('accMsg');
   if (!inp.checkValidity() || !inp.value) { msg.className = 'bad'; msg.textContent = t('acc.err'); inp.focus(); return; }
-  const ok = await fn(inp.value.trim()).catch(() => false);
-  msg.className = ok ? 'ok' : 'bad'; msg.textContent = t(ok ? okKey : 'acc.err');
+  const res = await fn(inp.value.trim()).catch(() => ({ code: 'bad' }));
+  msg.className = res.ok ? 'ok' : 'bad';
+  msg.textContent = t(res.ok ? okKey : { rate: 'acc.errRate', exists: 'acc.errExists', noaccount: 'acc.errNoAccount' }[res.code] || 'acc.err');
 }
 
 $('nameForm').addEventListener('submit', async e => {

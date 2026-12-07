@@ -116,6 +116,9 @@ const DICT = {
     'acc.sentSave': 'Check your inbox and click the link to confirm.',
     'acc.sentLogin': 'Check your inbox for the login link.',
     'acc.err': 'Something went wrong. Check the address and try again.',
+    'acc.errRate': 'Too many emails were sent in a short time. Wait a while (up to an hour) and try again.',
+    'acc.errExists': 'This email already has an account. Use “Log in on another device” to load that progress.',
+    'acc.errNoAccount': 'No account uses this email yet. Use “Save progress with email” first.',
 
     'lb.title': 'Leaderboard', 'lb.all': 'All time', 'lb.week': 'This week', 'lb.wins': 'Wins', 'lb.kills': 'Kills',
     'lb.player': 'Soldier', 'lb.v.all': 'XP', 'lb.v.week': 'XP', 'lb.v.wins': 'Wins', 'lb.v.kills': 'Kills',
@@ -239,6 +242,9 @@ const DICT = {
     'acc.sentSave': 'Verifică emailul și apasă pe link ca să confirmi.',
     'acc.sentLogin': 'Verifică emailul: ți-am trimis linkul de intrare.',
     'acc.err': 'Ceva n-a mers. Verifică adresa și încearcă din nou.',
+    'acc.errRate': 'S-au trimis prea multe emailuri într-un timp scurt. Așteaptă puțin (până la o oră) și încearcă din nou.',
+    'acc.errExists': 'Emailul are deja un cont. Folosește „Intră de pe alt dispozitiv” ca să încarci acel progres.',
+    'acc.errNoAccount': 'Niciun cont nu folosește încă acest email. Folosește întâi „Salvează progresul cu email”.',
 
     'lb.title': 'Clasament', 'lb.all': 'General', 'lb.week': 'Săptămâna asta', 'lb.wins': 'Victorii', 'lb.kills': 'Eliminări',
     'lb.player': 'Soldat', 'lb.v.all': 'XP', 'lb.v.week': 'XP', 'lb.v.wins': 'Victorii', 'lb.v.kills': 'Eliminări',

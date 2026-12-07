@@ -31,6 +31,8 @@ export async function init() {
       let { data: { session } } = await sb.auth.getSession();
       if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
       user = session.user;
+      // starea reală a contului vine de la server (ex. emailul tocmai confirmat), nu din sesiunea salvată în browser
+      try { const u = await sb.auth.getUser(); if (u.data?.user) user = u.data.user; } catch (e) { /* rămâne sesiunea locală */ }
       await loadPlayer();
       mode = 'online';
       sb.auth.onAuthStateChange((ev, s) => {
@@ -94,13 +96,23 @@ export async function leaderboard(kind) {
 }
 
 const redirect = () => location.origin + location.pathname;
+/* rezultat: { ok } sau { code } — code: rate | exists | noaccount | bad */
+const errCode = e => {
+  const c = (e.code || '') + ' ' + (e.message || '');
+  if (/rate|too many|429|seconds/i.test(c) || e.status === 429) return 'rate';
+  if (/exists|already|registered/i.test(c)) return 'exists';
+  if (/not.?found|signups not allowed|otp_disabled/i.test(c)) return 'noaccount';
+  return 'bad';
+};
 export async function saveWithEmail(email) {
   const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: redirect() });
-  return !error;
+  if (error) console.warn('saveWithEmail', error);
+  return error ? { code: errCode(error) } : { ok: true };
 }
 export async function loginWithEmail(email) {
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect(), shouldCreateUser: false } });
-  return !error;
+  if (error) console.warn('loginWithEmail', error);
+  return error ? { code: errCode(error) } : { ok: true };
 }
 export async function signOut() {
   await sb.auth.signOut();
