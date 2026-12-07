@@ -353,3 +353,16 @@ h1::after{content:"";display:block;width:84px;height:3px;margin-top:10px;backgro
 .stick i{background:radial-gradient(circle at 40% 35%,#efe0b0,#b9a46e);box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 -2px 0 rgba(0,0,0,.2)}
 .tacts button,.tsmall button{backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border-color:var(--edge);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.08)}
 @media (prefers-reduced-motion:reduce){#jump,#msg.warn{animation:none}}
+
+/* telefon: bara de viață subțire, centrată sus; mesajul sub ea; trusele și grenadele apar ca număr pe butoane */
+body.touch .bl{top:max(10px,env(safe-area-inset-top));bottom:auto;left:50%;transform:translateX(-50%);width:min(240px,34vw);padding:5px 8px}
+body.touch .bl .bar{height:14px;margin-bottom:3px}
+body.touch .bl .bar span{display:block;position:relative;z-index:2;height:14px;font-size:11.5px;line-height:14px !important;padding-left:6px;white-space:nowrap}
+body.touch .bl .bar.arm{height:5px;margin-bottom:0}
+body.touch .bl .bar.arm span{display:none}
+body.touch .bl .med{display:none!important}
+body.touch #msg{top:calc(max(10px,env(safe-area-inset-top)) + 40px);left:50%;transform:translateX(-50%);max-width:min(520px,56vw);text-align:center;font-size:15px}
+body.touch .tapHint{top:calc(max(10px,env(safe-area-inset-top)) + 80px)}
+body.touch #touch [data-n]{position:relative}
+body.touch #touch [data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#1b1205;font:700 13px/20px 'Barlow Condensed',sans-serif;text-align:center}
+body.touch #touch [data-n="0"]::after{background:#4a4f40;color:var(--mute)}
