@@ -8,6 +8,7 @@ import { fmt } from './game/config.js';
 import * as be from './backend.js';
 import { RANKS, rankInfo, rankIndex, rankName } from './progression.js';
 import { insignia } from './ui/insignia.js';
+import { initTouch, touch } from './ui/touch.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -107,7 +108,7 @@ function startGame() {
   const data = { size: chosen, biome: qs.get('biome') || chosenBiome, seed, name: be.getProfile()?.name, onEnd: showEnd };
   if (!game) {
     game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', backgroundColor: '#151a10', scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
-      physics: { default: 'arcade', arcade: { fps: 120, debug: false } }, scene: [] });
+      physics: { default: 'arcade', arcade: { fps: touch.active ? 90 : 120, debug: false } }, scene: [] });
     game.scene.add('play', Play, true, data);
   } else { game.scene.resume('play'); game.scene.start('play', data); }
 }
@@ -192,6 +193,7 @@ function renderXP(s, res) {
 }
 
 /* ---------- pornire ---------- */
+initTouch();
 setLang(getLang());
 renderLang();
 be.onProfile(() => { renderChip(); if (!$('profile').hidden) renderProfile(); });

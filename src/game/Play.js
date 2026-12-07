@@ -5,6 +5,7 @@ import { SIZES, BOOM, AIR, DIG, ZF, DPS, CALLSIGNS, genLoot, clamp, mulberry32, 
 import { bang } from './audio.js';
 import { makeTextures, makeBiomeTextures, BIOMES } from './textures.js';
 import { Tank, Turret, Soldier } from './entities.js';
+import { touch } from '../ui/touch.js';
 
 /* ---------- scena jocului ---------- */
 export class Play extends Phaser.Scene{
@@ -267,6 +268,7 @@ export class Play extends Phaser.Scene{
       if(t>=1){this.heli.setVisible(false);this.rotor.setVisible(false);this.heliShadow.setVisible(false);Object.assign(this.zone,{state:'wait',t:120});}}
     for(const s of this.soldiers)s.update(dt,time);
     this.playerInput(dt,time);
+    for(const s of this.soldiers)s.updateLegs(dt);
     if(!T.driver&&T.alive)T.spr.body.setVelocity(0,0);
     for(const t of this.turrets)t.update(dt,time);this.turretOnPlayer=P.alive&&this.turrets.some(t=>t.alive&&t.target===P);
     T.tur.setPosition(T.x,T.y).setRotation(T.tang);
@@ -285,34 +287,46 @@ export class Play extends Phaser.Scene{
     this.miniT-=delta;if(this.miniT<=0){this.miniT=150;ui.mini(this);}
   }
   playerInput(dt,time){
-    const P=this.player,k=this.keys,JD=Phaser.Input.Keyboard.JustDown;if(!P.alive)return;
+    const P=this.player,k=this.keys,JD=Phaser.Input.Keyboard.JustDown,TC=touch.active;if(!P.alive){touch.taps.clear();return;}
+    const tap=a=>touch.taps.delete(a);
     let mx=(k.D.isDown||k.RIGHT.isDown)-(k.A.isDown||k.LEFT.isDown),my=(k.S.isDown||k.DOWN.isDown)-(k.W.isDown||k.UP.isDown);const l=Math.hypot(mx,my)||1;mx/=l;my/=l;
-    if(P.state==='heli'){if(JD(k.SPACE))this.playerJump();return;}
-    if(P.state==='air'){P.vx=mx*170;P.vy=my*170;return;}
+    const tl=Math.hypot(touch.move.x,touch.move.y);if(TC&&tl>.15){mx=touch.move.x;my=touch.move.y;}   // joystick: viteză analogică
+    if(P.state==='heli'){if(JD(k.SPACE)||tap('use'))this.playerJump();touch.taps.clear();return;}
+    if(P.state==='air'){P.vx=mx*170;P.vy=my*170;touch.taps.clear();return;}
     if(P.state!=='ground')return;
     const p=this.input.activePointer;p.updateWorldPoint(this.cam);
-    if(P.vehicle){const T=P.vehicle,fw=(k.W.isDown||k.UP.isDown)-(k.S.isDown||k.DOWN.isDown),tr=(k.D.isDown||k.RIGHT.isDown)-(k.A.isDown||k.LEFT.isDown);
-      T.ang+=tr*1.9*dt*(fw<0?-1:1);const sp=fw>0?175:fw<0?-100:0;const tt=this.terrain(T.x,T.y),tw=this.mul(tt,true);T.spr.body.setVelocity(Math.cos(T.ang)*sp*tw,Math.sin(T.ang)*sp*tw);P.wet=tt==='water';P.rough=tt==='rough';T.spr.setRotation(T.ang);
-      T.tang=Phaser.Math.Angle.RotateTo(T.tang,Math.atan2(p.worldY-T.y,p.worldX-T.x),3*dt);
-      if(p.isDown&&p.leftButtonDown()&&time-T.last>1500){T.last=time;this.fireRocket(P,T.tang,BOOM.shell,p.worldX,p.worldY,T);
+    const aimOn=TC&&touch.aim.len>.25,fireT=TC&&touch.aim.len>.65,mouseFire=!TC&&p.isDown&&p.leftButtonDown();
+    const aimDist=250+touch.aim.len*450;
+    if(P.vehicle){const T=P.vehicle;let sp=0;
+      if(TC&&tl>.15){const want=Math.atan2(my,mx),diff=Phaser.Math.Angle.Wrap(want-T.ang);T.ang=Phaser.Math.Angle.RotateTo(T.ang,want,1.9*dt);sp=Math.abs(diff)<1.2?175*Math.min(1,tl):40;}
+      else{const fw=(k.W.isDown||k.UP.isDown)-(k.S.isDown||k.DOWN.isDown),tr=(k.D.isDown||k.RIGHT.isDown)-(k.A.isDown||k.LEFT.isDown);T.ang+=tr*1.9*dt*(fw<0?-1:1);sp=fw>0?175:fw<0?-100:0;}
+      const tt=this.terrain(T.x,T.y),tw=this.mul(tt,true);T.spr.body.setVelocity(Math.cos(T.ang)*sp*tw,Math.sin(T.ang)*sp*tw);P.wet=tt==='water';P.rough=tt==='rough';T.spr.setRotation(T.ang);
+      const ta=TC?(aimOn?Math.atan2(touch.aim.y,touch.aim.x):T.tang):Math.atan2(p.worldY-T.y,p.worldX-T.x);T.tang=Phaser.Math.Angle.RotateTo(T.tang,ta,3*dt);
+      const tx=TC?T.x+Math.cos(T.tang)*aimDist:p.worldX,ty=TC?T.y+Math.sin(T.tang)*aimDist:p.worldY;
+      if((mouseFire||fireT)&&time-T.last>1500){T.last=time;this.fireRocket(P,T.tang,BOOM.shell,tx,ty,T);
         const f=this.add.image(T.x+Math.cos(T.tang)*50,T.y+Math.sin(T.tang)*50,'flash').setRotation(T.tang).setScale(2).setDepth(16);this.time.delayedCall(70,()=>f.destroy());bang(1.2,500,.45);this.cam.shake(120,.004);}
-      if(JD(k.E))this.exitTank(P);else P.sprite.setPosition(T.x,T.y);
-      this.nearBag=null;this.nearTank=false;return;}
+      if(JD(k.E)||tap('use'))this.exitTank(P);else P.sprite.setPosition(T.x,T.y);
+      touch.taps.clear();this.nearBag=null;this.nearTank=false;return;}
     const onHole=this.holes.some(h=>Math.hypot(h.x-P.x,h.y-P.y)<18),moving=mx!==0||my!==0;
-    const ang=Math.atan2(p.worldY-P.y,p.worldX-P.x);P.sprite.setRotation(ang);
-    if(P.dig){if(moving||(p.isDown&&p.leftButtonDown())){P.dig=null;}else{P.sprite.body.setVelocity(0,0);P.dig.t+=dt;
+    // țintit: mouse pe calculator; pe telefon joystick-ul drept, iar fără el soldatul privește în direcția în care merge
+    let ang=P.sprite.rotation;
+    if(!TC)ang=Math.atan2(p.worldY-P.y,p.worldX-P.x);else if(aimOn)ang=Math.atan2(touch.aim.y,touch.aim.x);else if(moving)ang=Math.atan2(my,mx);
+    P.sprite.setRotation(ang);
+    const tx=TC?P.x+Math.cos(ang)*aimDist:p.worldX,ty=TC?P.y+Math.sin(ang)*aimDist:p.worldY;
+    if(P.dig){if(moving||mouseFire||fireT){P.dig=null;}else{P.sprite.body.setVelocity(0,0);P.dig.t+=dt;
         if(P.dig.t>=DIG){this.holes.push({x:P.dig.x,y:P.dig.y});this.add.image(P.dig.x,P.dig.y,'hole').setDepth(2);P.sprite.setPosition(P.dig.x,P.dig.y);P.dig=null;P.still=0;const S=this.secret;if(P.hasMap&&!S.found&&Math.hypot(P.x-S.x,P.y-S.y)<50){S.found=true;this.revealCache();}else this.float(P.x,P.y-30,t('float.holeDone'),'#ffe08a');}
-        return;}}
+        touch.taps.clear();return;}}
     const tr=this.terrain(P.x,P.y),wm=this.mul(tr,false);P.wet=tr==='water';P.rough=tr==='rough';P.sprite.body.setVelocity(mx*210*wm,my*210*wm);
     P.still=moving?0:P.still+dt;P.hidden=onHole&&P.still>.3;P.sprite.setAlpha(P.hidden?.5:1);
-    if(p.isDown&&p.leftButtonDown())P.tryShoot(time,ang,p.worldX,p.worldY);
-    if(JD(k.R))P.reload(time);if(JD(k.ONE))P.switchTo(0);if(JD(k.TWO))P.switchTo(1);if(JD(k.THREE))P.switchTo(2);if(JD(k.Q))P.cycle();
-    if(JD(k.H)&&P.medkits>0&&P.hp<100){P.medkits--;P.hp=Math.min(100,P.hp+50);this.float(P.x,P.y-26,t('float.heal'),'#8dff8a');}
-    if(JD(k.G)){if(P.grenades>0){P.grenades--;this.throwGrenade(P,p.worldX,p.worldY);}else this.float(P.x,P.y-26,t('float.noGrenades'),'#ddd');}
-    if(JD(k.F)){if(onHole)this.float(P.x,P.y-26,t('float.inHole'),'#ddd');else if(P.wet)this.float(P.x,P.y-26,t('float.noDigWater'),'#ddd');else{P.dig={t:0,x:P.x,y:P.y};P.hidden=false;}}
+    if(mouseFire||fireT)P.tryShoot(time,ang,tx,ty);
+    if(JD(k.R)||tap('reload'))P.reload(time);if(JD(k.ONE))P.switchTo(0);if(JD(k.TWO))P.switchTo(1);if(JD(k.THREE))P.switchTo(2);if(JD(k.Q)||tap('swap'))P.cycle();
+    if((JD(k.H)||tap('heal'))&&P.medkits>0&&P.hp<100){P.medkits--;P.hp=Math.min(100,P.hp+50);this.float(P.x,P.y-26,t('float.heal'),'#8dff8a');}
+    if(JD(k.G)||tap('nade')){if(P.grenades>0){P.grenades--;this.throwGrenade(P,tx,ty);}else this.float(P.x,P.y-26,t('float.noGrenades'),'#ddd');}
+    if(JD(k.F)||tap('dig')){if(onHole)this.float(P.x,P.y-26,t('float.inHole'),'#ddd');else if(P.wet)this.float(P.x,P.y-26,t('float.noDigWater'),'#ddd');else{P.dig={t:0,x:P.x,y:P.y};P.hidden=false;}}
     const T=this.tank;this.nearTank=T.alive&&!T.driver&&Math.hypot(T.x-P.x,T.y-P.y)<75;
     this.nearBag=this.nearTank?null:this.nearestBag(P.x,P.y,46);
-    if(JD(k.E)){if(this.nearTank)this.enterTank(P);else if(this.nearBag)this.openBag(P,this.nearBag);}
+    if(JD(k.E)||tap('use')){if(this.nearTank)this.enterTank(P);else if(this.nearBag)this.openBag(P,this.nearBag);}
+    touch.taps.clear();
   }
   drawDig(time){const g=this.digG,P=this.player;g.clear();
     if(P.dig&&P.alive){const k=P.dig.t/DIG;g.lineStyle(5,0x000000,.5);g.strokeCircle(P.x,P.y,34);g.lineStyle(5,0xffe08a,1);g.beginPath();g.arc(P.x,P.y,34,-Math.PI/2,-Math.PI/2+k*6.283,false);g.strokePath();

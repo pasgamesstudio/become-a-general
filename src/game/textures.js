@@ -15,6 +15,11 @@ export function makeTextures(sc){
     g.fillStyle(O);g.fillRect(25,18,15,5);g.fillStyle(0x3a3d36);g.fillRect(26,19,13,3);g.fillStyle(0x6a6d64);g.fillRect(28,19,5,1);
     g.fillStyle(O);g.fillCircle(31,17,3.6);g.fillCircle(33,23,3.6);g.fillStyle(skin);g.fillCircle(31,17,2.6);g.fillCircle(33,23,2.6);
     g.fillStyle(O);g.fillCircle(20,20,8.5);g.fillStyle(helm);g.fillCircle(20,20,7.3);g.fillStyle(0xffffff,.22);g.fillCircle(18,17,3.2);g.fillStyle(0x000000,.18);g.fillCircle(22,23,3);};
+  // picioare (sub corp): 4 cadre de mers + poziția de repaus; privesc spre dreapta, ca soldatul
+  const legs=(lx,rx)=>g=>{for(const [fx,y] of [[lx,14],[rx,26]]){g.lineStyle(6,O);g.lineBetween(20,y,fx,y);g.lineStyle(4,0x3d4630);g.lineBetween(20,y,fx,y);
+      g.fillStyle(O);g.fillEllipse(fx,y,11,7);g.fillStyle(0x2b2419);g.fillEllipse(fx,y,9,5);}};
+  [[30,10],[22,18],[10,30],[18,22]].forEach(([a,b],i)=>T(sc,'legs'+i,40,40,legs(a,b)));
+  T(sc,'legsIdle',40,40,legs(21,21));
   T(sc,'player',40,40,man(0x6f9a3c,0x4a6a26,0x55782c,0xff7a1a,0xe0b48a));
   T(sc,'bot',40,40,man(0x9a7d52,0x6a5536,0x6e5a3a,0xc23b2e,0xd9a77c));
   T(sc,'dead',40,40,g=>{g.fillStyle(0x5a1e14,.5);g.fillEllipse(20,22,36,24);g.fillStyle(O);g.fillEllipse(19,20,27,18);g.fillStyle(0x5d5f56);g.fillEllipse(19,20,24,15);g.fillStyle(0x3a3c35);g.fillCircle(31,20,6);g.fillStyle(0x2a2c26);g.fillRect(6,30,16,4);});

@@ -166,3 +166,48 @@ h3{margin:0 0 8px;font-size:18px;color:var(--sand)}
   .stats.four{grid-template-columns:repeat(2,minmax(0,1fr))}
   .xpbar{width:100px}
 }
+
+/* ---------- telefon / tabletă ---------- */
+#touch{display:none}
+.tnote{display:none}
+body.touch #touch{display:block}
+body.touch .keys,body.touch .menu-keys-note{display:none}
+body.touch .tnote{display:block}
+#game,#touch,#touch *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stick{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));width:clamp(120px,22vmin,170px);aspect-ratio:1;border-radius:50%;background:rgba(12,16,9,.42);border:2px solid rgba(216,195,143,.35);pointer-events:auto;display:grid;place-items:center}
+.stick i{width:44%;aspect-ratio:1;border-radius:50%;background:rgba(216,195,143,.55);border:2px solid rgba(20,22,15,.6);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.stick span{position:absolute;bottom:-20px;font-size:12px;color:var(--mute);text-shadow:0 1px 2px #000}
+#stickL{left:max(18px,env(safe-area-inset-left))}
+#stickR{right:max(18px,env(safe-area-inset-right))}
+#stickR i{background:rgba(255,122,26,.6)}
+.tacts{position:absolute;right:calc(max(18px,env(safe-area-inset-right)) + clamp(120px,22vmin,170px) + 12px);bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.tacts button,.tsmall button{border:2px solid var(--line);background:rgba(12,16,9,.6);color:var(--ink);border-radius:50%;font-weight:700}
+.tacts button{width:56px;height:56px;display:grid;place-items:center;line-height:1;padding:0}
+.tacts b{font-size:18px;color:var(--sand)}.tacts span{font-size:10px;color:var(--mute)}
+.tsmall{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 14px);display:flex;gap:8px;pointer-events:auto}
+.tsmall button{border-radius:20px;min-width:62px;height:40px;font-size:14px;padding:0 10px}
+#touch button.on{background:var(--acc);color:#1b1205;border-color:var(--acc)}
+.rotate{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--acc);border-radius:6px;padding:8px 14px;font-size:16px;text-align:center;width:min(280px,80vw)}
+@media (orientation:portrait){body.touch .rotate{display:block;top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 70px)}}
+/* HUD pe ecran tactil: viața sus, armele mici între joystick-uri */
+body.touch .bl{top:64px;bottom:auto;left:12px;width:200px;padding:6px 10px}
+body.touch .bl .med kbd{display:none}
+body.touch .bl .med:last-child{display:none}
+body.touch .bc{left:50%;right:auto;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));flex-direction:row;gap:4px}
+body.touch .slot{min-width:0;padding:3px 7px;font-size:13px}
+body.touch .slot span{font-size:15px}
+body.touch .slot small{display:none}
+body.touch #msg{top:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 360px);font-size:15px;text-align:center}
+body.touch #prompt{top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 74px);font-size:15px}
+body.touch #jump{bottom:auto;top:50%}
+body.touch .tr{width:110px}body.touch #mini{width:110px;height:110px}
+body.touch #feed{display:none}
+@media (max-width:700px){body.touch .bc{display:none}body.touch .bl{top:64px;width:170px}body.touch .bl .med{display:none}body.touch #msg{max-width:calc(100% - 150px);left:12px;transform:none;top:118px;text-align:left}}
+@media (orientation:portrait) and (max-width:700px){
+  body.touch .tacts{flex-direction:row;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 14px)}
+  body.touch .tsmall{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 82px)}
+  body.touch .tsmall button{min-width:0;height:38px;font-size:13px}
+  body.touch .rotate{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 140px)}
+}
+body.touch .rotate{animation:fadeaway .8s 7s forwards}
+@keyframes fadeaway{to{opacity:0;visibility:hidden}}

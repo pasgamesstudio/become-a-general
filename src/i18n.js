@@ -57,6 +57,10 @@ const DICT = {
 
     'menu.tagline': 'Jump from the helicopter with just a pistol and a shovel. Find weapons, a secret map and the buried Javelin, take out the turrets, steal the tank, be the last soldier standing, and climb from Private to General.',
     'menu.chooseMap': 'Choose the map',
+    'tc.move': 'move', 'tc.aim': 'aim · push to fire', 'tc.use': 'use', 'tc.dig': 'dig', 'tc.nade': 'grenade',
+    'tc.reload': 'Reload', 'tc.swap': 'Swap', 'tc.heal': 'Heal',
+    'tc.rotate': 'Turn your phone sideways for a better view.',
+    'menu.touchNote': 'On a phone: left stick moves, right stick aims and fires when pushed far. Buttons: E use (bags, tank, jump), F dig, G grenade. Best played sideways.',
     'menu.terrain': 'Terrain',
     'biome.random': 'Random', 'biome.summer': 'Summer', 'biome.autumn': 'Autumn', 'biome.winter': 'Winter', 'biome.desert': 'Desert',
     'map.info': 'Map: {biome} · {size} · seed {seed}',
@@ -183,6 +187,10 @@ const DICT = {
 
     'menu.tagline': 'Sari din elicopter doar cu un pistol și o lopățică. Găsești arme, o hartă secretă și lansatorul Javelin îngropat, distrugi turelele, furi tancul, rămâi ultimul soldat în picioare și urci în grad de la Soldat la General.',
     'menu.chooseMap': 'Alege harta',
+    'tc.move': 'mișcare', 'tc.aim': 'țintă · împinge ca să tragi', 'tc.use': 'folosește', 'tc.dig': 'sapă', 'tc.nade': 'grenadă',
+    'tc.reload': 'Reîncarcă', 'tc.swap': 'Armă', 'tc.heal': 'Trusă',
+    'tc.rotate': 'Întoarce telefonul pe orizontală pentru o imagine mai bună.',
+    'menu.touchNote': 'Pe telefon: joystick-ul stâng te mișcă, cel drept țintește și trage când îl împingi mult. Butoane: E folosește (genți, tanc, săritura), F sapă, G grenadă. Se joacă cel mai bine cu telefonul pe orizontală.',
     'menu.terrain': 'Teren',
     'biome.random': 'Aleatoriu', 'biome.summer': 'Vară', 'biome.autumn': 'Toamnă', 'biome.winter': 'Iarnă', 'biome.desert': 'Deșert',
     'map.info': 'Harta: {biome} · {size} · seed {seed}',

@@ -39,6 +39,7 @@ export class Soldier{
     this.sprite.soldier=this;this.sprite.body.setCircle(13,7,7);this.sprite.setScale(SS);this.sprite.setCollideWorldBounds(true);
     this.sprite.disableBody(true,true);
     this.chute=sc.add.image(0,0,'chute').setDepth(30).setVisible(false);
+    this.legs=sc.add.image(0,0,'legsIdle').setDepth((isPlayer?11:10)-.5).setScale(SS).setVisible(false);this.legT=0;
     if(!isPlayer)this.ai={t:0,goal:null,goalT:0,enemy:null,strafe:1,aimErr:0,fireAt:0,nadeAt:0,detourT:0,detour:0,stuck:0,px:0,py:0,seen:new Set(),jumpT:.1+Math.random()*.7};
     sc.soldiers.push(this);
   }
@@ -59,6 +60,12 @@ export class Soldier{
     if(this.reloading&&time>=this.reloadUntil)this.finishReload();
     if(!this.isPlayer)this.think(dt,time);
   }
+  /* picioarele merg în direcția deplasării (nu neapărat în cea în care țintește) */
+  updateLegs(dt){const L=this.legs;
+    if(!this.alive||this.state!=='ground'||this.vehicle||!this.sprite.visible){if(L.visible)L.setVisible(false);return;}
+    const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y);L.setVisible(true).setPosition(this.x,this.y).setAlpha(this.sprite.alpha);
+    if(sp>15){this.legT+=sp*dt*.05;L.setTexture('legs'+(Math.floor(this.legT)%4)).setRotation(Math.atan2(v.y,v.x));}
+    else L.setTexture('legsIdle').setRotation(this.sprite.rotation);}
   reload(time){const w=this.w;if(!w||this.reloading||w.mag>=w.magSize||(!w.inf&&w.reserve<=0))return false;this.reloading=true;this.reloadW=w;this.reloadUntil=time+w.reload;return true;}
   finishReload(){const w=this.reloadW;this.reloading=false;if(!w)return;const need=w.magSize-w.mag,take=w.inf?need:Math.min(need,w.reserve);w.mag+=take;if(!w.inf)w.reserve-=take;}
   switchTo(i){if(i===this.cur||!this.weapons[i])return;this.cur=i;this.reloading=false;this.lastShot=this.sc.time.now-this.w.rate+250;}

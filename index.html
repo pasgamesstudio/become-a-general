@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Become a General</title>
 <meta name="description" content="Top-down battle royale in the browser: jump from the helicopter, find weapons and a secret map, steal the tank and rise from Private to General.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,6 +44,7 @@
       <div data-i18n-html="keys.switch"></div><div data-i18n-html="keys.misc"></div><div data-i18n-html="keys.pause"></div>
     </div>
     <p class="note" data-i18n="menu.note"></p>
+    <p class="note tnote" data-i18n="menu.touchNote"></p>
   </div>
 </div>
 
@@ -62,6 +65,22 @@
   <div class="bc"><div class="slot" id="s0"></div><div class="slot" id="s1"></div><div class="slot" id="s2"></div></div>
   <div id="prompt" hidden></div>
   <button id="jump" hidden data-i18n="hud.jump"></button>
+  <!-- controale pentru telefon -->
+  <div id="touch">
+    <div class="stick" id="stickL"><i></i><span data-i18n="tc.move"></span></div>
+    <div class="stick" id="stickR"><i></i><span data-i18n="tc.aim"></span></div>
+    <div class="tacts">
+      <button data-act="use"><b>E</b><span data-i18n="tc.use"></span></button>
+      <button data-act="dig"><b>F</b><span data-i18n="tc.dig"></span></button>
+      <button data-act="nade"><b>G</b><span data-i18n="tc.nade"></span></button>
+    </div>
+    <div class="tsmall">
+      <button data-act="reload" data-i18n="tc.reload"></button>
+      <button data-act="swap" data-i18n="tc.swap"></button>
+      <button data-act="heal" data-i18n="tc.heal"></button>
+    </div>
+    <p class="rotate" data-i18n="tc.rotate"></p>
+  </div>
 </div>
 
 <!-- PAUZĂ -->

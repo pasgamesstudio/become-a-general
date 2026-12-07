@@ -13,7 +13,7 @@ export const WEAPONS={
 export const weaponName=id=>t('w.'+id);
 export const BOOM={javelin:{tex:'missile',speed:560,range:950,r:95,dmg:120,tankDmg:420,turretDmg:500},shell:{tex:'shell',speed:780,range:850,r:100,dmg:115,tankDmg:220},grenade:{r:120,dmg:95,tankDmg:70}};
 export const PREF={pistol:260,smg:220,shotgun:130,rifle:340,sniper:420,javelin:420};
-export const SS=1.35,AIR=7,DIG=2.5,ZF=[.75,.5,.3,.16,.07,0],DPS=[1,2,4,7,10,15];
+export const SS=1.15,AIR=7,DIG=2.5,ZF=[.75,.5,.3,.16,.07,0],DPS=[1,2,4,7,10,15];
 export const CALLSIGNS=['Viper','Hawk','Ghost','Raven','Wolf','Cobra','Falcon','Bear','Fox','Tiger','Shadow','Storm','Blade','Hunter','Rogue','Spartan','Titan','Echo','Bravo','Delta','Sierra','Tango','Kilo','Zulu','Nomad','Reaper','Saber','Onyx','Flint','Jaguar'];
 
 export function mkWeapon(id){const d=WEAPONS[id],w={id,...d,magSize:d.mag,mag:d.mag,reserve:d.inf?Infinity:(d.loot??d.mag*2)};
