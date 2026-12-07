@@ -366,3 +366,34 @@ body.touch .tapHint{top:calc(max(10px,env(safe-area-inset-top)) + 80px)}
 body.touch #touch [data-n]{position:relative}
 body.touch #touch [data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#1b1205;font:700 13px/20px 'Barlow Condensed',sans-serif;text-align:center}
 body.touch #touch [data-n="0"]::after{background:#4a4f40;color:var(--mute)}
+
+/* telefon: butoanele mici, pe un arc în jurul joystick-urilor (stânga: reîncarcă / schimbă / trusă; dreapta: E / F / G) */
+:root{--S:clamp(120px,22vmin,170px);--B:44px}
+body.touch .tacts,body.touch .tsmall{position:absolute;display:block;width:var(--S);height:var(--S);bottom:max(18px,env(safe-area-inset-bottom));pointer-events:none;gap:0}
+body.touch .tsmall{left:max(18px,env(safe-area-inset-left));right:auto}
+body.touch .tacts{right:max(18px,env(safe-area-inset-right));left:auto}
+body.touch .tacts button,body.touch .tsmall button{position:absolute;left:50%;top:50%;width:var(--B);height:var(--B);min-width:0;margin:calc(var(--B) / -2) 0 0 calc(var(--B) / -2);padding:0;border-radius:50%;
+  display:grid;place-items:center;align-content:center;gap:0;line-height:1;pointer-events:auto;
+  transform:rotate(var(--a)) translate(calc(var(--S) / 2 + var(--B) / 2 + 10px)) rotate(calc(-1 * var(--a)))}
+body.touch .tacts b,body.touch .tsmall b{font-size:16px;color:var(--sand);font-weight:700}
+body.touch .tacts span,body.touch .tsmall span{font-size:9px;color:var(--mute);margin-top:1px}
+body.touch .tsmall button:nth-child(1){--a:-100deg}body.touch .tsmall button:nth-child(2){--a:-55deg}body.touch .tsmall button:nth-child(3){--a:-10deg}
+body.touch .tacts button:nth-child(1){--a:-170deg}body.touch .tacts button:nth-child(2){--a:-125deg}body.touch .tacts button:nth-child(3){--a:-80deg}
+body.touch #touch button.on{transform:rotate(var(--a)) translate(calc(var(--S) / 2 + var(--B) / 2 + 10px)) rotate(calc(-1 * var(--a))) scale(.92)}
+body.touch #airBtn{right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--S) + var(--B) + 26px)}
+/* arma din mână: doar slotul activ, jos pe mijloc; o atingere = schimbă arma */
+body.touch .bc,body.touch .bc[hidden]{display:flex!important;left:50%;right:auto;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));flex-direction:row;pointer-events:auto}
+body.touch .slot{display:none}
+body.touch .slot.on{display:block;transform:none;min-width:0;padding:4px 12px 4px 10px;text-align:center}
+body.touch .slot.on b{font-size:14px}
+body.touch .slot.on span{font-size:17px}
+body.touch .slot.on::after{content:"⇄";position:absolute;right:-9px;top:-9px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#1b1205;font:700 12px/20px sans-serif;text-align:center}
+body.touch .slot.on{position:relative}
+body.touch #touch [data-n]::after{top:-9px;right:-11px;min-width:18px;height:18px;padding:0 4px;font-size:12px;line-height:18px;border:2px solid #14160f}
+body.touch .slot.on{padding:3px 12px 3px 10px}body.touch .slot.on span{font-size:15px}
+@media (orientation:portrait){
+  body.touch .bl{left:max(12px,env(safe-area-inset-left));transform:none;top:calc(max(10px,env(safe-area-inset-top)) + 58px);width:min(200px,48vw)}
+  body.touch #msg{top:calc(max(10px,env(safe-area-inset-top)) + 104px)}
+  body.touch .tapHint{top:calc(max(10px,env(safe-area-inset-top)) + 140px)}
+  body.touch #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--S) + var(--B) + 40px)}
+}
