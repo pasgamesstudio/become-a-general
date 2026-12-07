@@ -20,6 +20,7 @@ export const ui = {
     $('airBtn').hidden = !(P.strikes > 0 && P.alive && P.state === 'ground'); $('airN').textContent = P.strikes || '';
     $('arb').style.width = Math.ceil(P.armor) + '%'; $('art').textContent = P.armor > 0 ? t('hud.vest', { n: Math.ceil(P.armor) }) : '';
     $('med').textContent = P.medkits; $('gren').textContent = P.grenades;
+    const hb = document.querySelector('#touch [data-act="heal"]'), gb = document.querySelector('#touch [data-act="nade"]'); if (hb) hb.dataset.n = P.medkits; if (gb) gb.dataset.n = P.grenades;
     const empty = ['', t('hud.slotEmpty1'), t('hud.slotEmpty2')];
     P.weapons.forEach((w, i) => {
       const el = $('s' + i); el.className = 'slot' + (i === P.cur && w && !P.vehicle ? ' on' : '');
