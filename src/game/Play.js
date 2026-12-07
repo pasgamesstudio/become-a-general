@@ -40,7 +40,7 @@ export class Play extends Phaser.Scene{
     this.zone={cx:W/2,cy:W/2,r:W*ZF[0],phase:0,t:0,dur:1,state:'idle',next:null,from:null};
     this.zoneG=this.add.graphics().setDepth(25);this.digG=this.add.graphics().setDepth(40);
     this.shovel=this.add.image(0,0,'shovel').setDepth(12).setVisible(false);
-    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,R,H,Q,F,G,ONE,TWO,THREE,SPACE');
+    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,R,H,Q,F,G,ONE,TWO,THREE,SPACE',false);  // false = nu bloca tastele pentru câmpurile de text din pagină
     this.input.mouse.disableContextMenu();
     this.input.on('pointerdown',p=>{if(this.player.state==='heli'&&p.leftButtonDown())this.playerJump();});
     this.input.on('wheel',()=>{const P=this.player;if(P.state==='ground'&&P.alive&&!P.vehicle)P.cycle();});
