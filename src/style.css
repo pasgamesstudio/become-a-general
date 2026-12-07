@@ -211,3 +211,19 @@ body.touch #feed{display:none}
 }
 body.touch .rotate{animation:fadeaway .8s 7s forwards}
 @keyframes fadeaway{to{opacity:0;visibility:hidden}}
+
+/* pagini legale, ștergere cont, bifa de vârstă */
+.legalnav{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:14px;justify-content:center}
+.legalnav button{background:none;border:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:32px;padding:0 4px}
+.legalnav button:hover{color:var(--sand)}
+.legaltext{max-height:min(60vh,560px);overflow:auto;padding-right:6px;color:#d6cfb4;font-size:16px}
+.legaltext h4{margin:16px 0 4px;color:var(--sand);font-size:17px}
+.legaltext p,.legaltext li{max-width:68ch}
+.legaltext ul{padding-left:20px;margin:6px 0}
+.legaltext a{color:var(--acc)}
+.legaltext .upd{color:var(--mute);font-size:14px;margin:0}
+.agecheck{display:flex;gap:8px;align-items:flex-start;font-size:15px;color:#cfc7aa;margin-top:8px;cursor:pointer}
+.agecheck input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.danger{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;display:grid;gap:6px}
+.dangerbtn{background:transparent;border:1px solid rgba(255,138,107,.5);color:var(--bad);font-size:16px;min-height:44px}
+#delMsg{font-size:14px}#delMsg.bad{color:var(--bad)}#delMsg.ok{color:var(--good)}

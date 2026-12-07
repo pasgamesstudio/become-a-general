@@ -7,8 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Become a General</title>
 <meta name="description" content="Top-down battle royale in the browser: jump from the helicopter, find weapons and a secret map, steal the tank and rise from Private to General.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="game"></div>
@@ -45,6 +43,7 @@
     </div>
     <p class="note" data-i18n="menu.note"></p>
     <p class="note tnote" data-i18n="menu.touchNote"></p>
+    <nav class="legalnav"><button type="button" data-legal="privacy" data-i18n="legal.privacy"></button><button type="button" data-legal="terms" data-i18n="legal.terms"></button><button type="button" data-legal="credits" data-i18n="legal.credits"></button></nav>
   </div>
 </div>
 
@@ -122,11 +121,17 @@
     <section class="acct">
       <h3 data-i18n="acc.title"></h3>
       <p id="accText"></p>
-      <form id="emailForm" class="inrow" hidden><input id="emailIn" type="email" required data-i18n-ph="acc.emailPh" autocomplete="email"></form>
+      <form id="emailForm" hidden><div class="inrow"><input id="emailIn" type="email" required data-i18n-ph="acc.emailPh" autocomplete="email"></div>
+        <label class="agecheck"><input type="checkbox" id="ageOk"> <span data-i18n="acc.age"></span></label></form>
       <div class="row2" id="accBtns"></div>
       <small id="accMsg"></small>
     </section>
     <details class="ladder"><summary data-i18n="prof.ladder"></summary><ol id="ladder"></ol></details>
+    <section class="danger">
+      <button type="button" class="go alt dangerbtn" id="delAcc" data-i18n="acc.delete"></button>
+      <small id="delMsg"></small>
+      <nav class="legalnav"><button type="button" data-legal="privacy" data-i18n="legal.privacy"></button><button type="button" data-legal="terms" data-i18n="legal.terms"></button><button type="button" data-legal="credits" data-i18n="legal.credits"></button></nav>
+    </section>
   </div>
 </div>
 
@@ -141,6 +146,16 @@
     </div>
     <div class="lbwrap"><table class="lbt"><thead><tr><th>#</th><th data-i18n="lb.player"></th><th id="lbV" class="num"></th></tr></thead><tbody id="lbBody"></tbody></table></div>
     <p class="note" id="lbNote"></p>
+  </div>
+</div>
+
+<!-- PAGINI LEGALE -->
+<div class="ov top" id="legal" hidden>
+  <div class="card">
+    <button class="x" data-close="legal" data-i18n-aria="prof.close">×</button>
+    <h2 data-i18n="legal.title"></h2>
+    <div class="tabs" role="tablist"><button role="tab" data-ltab="privacy" data-i18n="legal.privacy"></button><button role="tab" data-ltab="terms" data-i18n="legal.terms"></button><button role="tab" data-ltab="credits" data-i18n="legal.credits"></button></div>
+    <div class="legaltext" id="legalText"></div>
   </div>
 </div>
 

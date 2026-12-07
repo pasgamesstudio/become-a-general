@@ -17,6 +17,10 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().to
 const fromRow = r => ({ id: r.id, name: r.name, xp: r.xp, matches: r.matches, wins: r.wins, kills: r.kills });
 const emit = () => listeners.forEach(fn => fn(profile));
 export const NAME_RE = /^[A-Za-z0-9_.\-]{3,16}$/;
+/* același filtru ca bag.name_ok din schema.sql (cuvinte jignitoare EN/RO, inclusiv cu cifre în loc de litere) */
+const BAD = /(fuck|shit|bitch|cunt|nigg|fag|whore|slut|dick|pussy|rape|nazi|hitler|porn|pula|pizd|muie|futu|cacat|curv|labagi|coaie|jidan|tigan|admin|moderator|support|official|staff)/;
+const leet = (s, one) => s.toLowerCase().replace(/[013457@$]/g, c => ({ 0: 'o', 1: one, 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' }[c]));
+export const nameOk = n => !BAD.test(leet(n, 'i')) && !BAD.test(leet(n, 'l'));
 
 export const getMode = () => mode;
 export const getProfile = () => profile;
@@ -57,9 +61,10 @@ async function loadPlayer() {
 export async function setName(name) {
   name = name.trim();
   if (!NAME_RE.test(name)) return { error: 'bad' };
+  if (!nameOk(name)) return { error: 'blocked' };
   if (mode === 'local') { profile.name = name; saveLocal(profile); emit(); return { ok: true }; }
   const { data, error } = await sb.rpc('set_player_name', { p_name: name });
-  if (error) return { error: /name_taken/.test(error.message) ? 'taken' : 'bad' };
+  if (error) return { error: /name_taken/.test(error.message) ? 'taken' : /name_blocked/.test(error.message) ? 'blocked' : 'bad' };
   profile = fromRow(data); emit(); return { ok: true };
 }
 
@@ -113,6 +118,19 @@ export async function loginWithEmail(email) {
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect(), shouldCreateUser: false } });
   if (error) console.warn('loginWithEmail', error);
   return error ? { code: errCode(error) } : { ok: true };
+}
+/* ștergerea contului: profil, meciuri, email și contul de login; după aceea jocul pornește cu un cont nou de invitat */
+export async function deleteAccount() {
+  if (mode === 'local') {
+    try { localStorage.removeItem(LS); } catch (e) { /* nimic de șters */ }
+    profile = { id: uid(), name: guestName(), xp: 0, matches: 0, wins: 0, kills: 0, history: [] };
+    saveLocal(profile); emit(); return { ok: true };
+  }
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) { console.warn('deleteAccount', error); return { error: true }; }
+  try { localStorage.removeItem(LS); } catch (e) { /* nimic de șters */ }
+  await signOut();
+  return { ok: true };
 }
 export async function signOut() {
   await sb.auth.signOut();

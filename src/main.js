@@ -1,4 +1,8 @@
 /* Pornirea jocului: meniu, profil, clasament, pauză și ecranul de final cu XP. */
+import '@fontsource/black-ops-one/400.css';
+import '@fontsource/barlow-condensed/500.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
 import './style.css';
 import Phaser from 'phaser';
 import { t, setLang, getLang, onLang, num } from './i18n.js';
@@ -9,6 +13,7 @@ import * as be from './backend.js';
 import { RANKS, rankInfo, rankIndex, rankName } from './progression.js';
 import { insignia } from './ui/insignia.js';
 import { initTouch, touch } from './ui/touch.js';
+import { legalHTML } from './legal.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,6 +53,7 @@ function renderProfile() {
 
 async function emailAction(fn, okKey) {
   const inp = $('emailIn'), msg = $('accMsg');
+  if (!$('ageOk').checked) { msg.className = 'bad'; msg.textContent = t('acc.ageNeeded'); $('ageOk').focus(); return; }
   if (!inp.checkValidity() || !inp.value) { msg.className = 'bad'; msg.textContent = t('acc.err'); inp.focus(); return; }
   const res = await fn(inp.value.trim()).catch(() => ({ code: 'bad' }));
   msg.className = res.ok ? 'ok' : 'bad';
@@ -58,8 +64,29 @@ $('nameForm').addEventListener('submit', async e => {
   e.preventDefault();
   const res = await be.setName($('nameIn').value), msg = $('nameMsg');
   msg.className = res.ok ? 'ok' : 'bad';
-  msg.textContent = t(res.ok ? 'prof.nameSaved' : res.error === 'taken' ? 'prof.nameTaken' : 'prof.nameBad');
+  msg.textContent = t(res.ok ? 'prof.nameSaved' : res.error === 'taken' ? 'prof.nameTaken' : res.error === 'blocked' ? 'prof.nameBlocked' : 'prof.nameBad');
 });
+
+/* ---------- ștergerea contului: două apăsări, ca să nu se întâmple din greșeală ---------- */
+let delArmed = 0;
+$('delAcc').addEventListener('click', async () => {
+  const msg = $('delMsg');
+  if (Date.now() - delArmed > 5000) { delArmed = Date.now(); msg.className = 'bad'; msg.textContent = t('acc.deleteConfirm'); return; }
+  delArmed = 0; $('delAcc').disabled = true;
+  const res = await be.deleteAccount().catch(() => ({ error: true }));
+  $('delAcc').disabled = false;
+  msg.className = res.ok ? 'ok' : 'bad'; msg.textContent = t(res.ok ? 'acc.deleted' : 'acc.deleteErr');
+  renderProfile(); renderChip();
+});
+
+/* ---------- pagini legale ---------- */
+let legalKind = 'privacy';
+function renderLegal() {
+  document.querySelectorAll('[data-ltab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ltab === legalKind)));
+  $('legalText').innerHTML = legalHTML(legalKind, getLang());
+}
+document.querySelectorAll('[data-legal]').forEach(b => b.addEventListener('click', () => { legalKind = b.dataset.legal; $('legal').hidden = false; renderLegal(); $('legal').querySelector('.x').focus(); }));
+document.querySelectorAll('[data-ltab]').forEach(b => b.addEventListener('click', () => { legalKind = b.dataset.ltab; renderLegal(); }));
 
 /* ---------- clasament ---------- */
 async function renderLb() {
@@ -84,18 +111,18 @@ async function renderLb() {
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { lbKind = b.dataset.kind; renderLb(); }));
 
 /* ---------- deschidere / închidere dosare ---------- */
-function open(id) { $(id).hidden = false; if (id === 'profile') { $('nameMsg').className = ''; $('nameMsg').textContent = t('prof.nameRules'); $('accMsg').textContent = ''; renderProfile(); } if (id === 'lb') renderLb(); $(id).querySelector('.x')?.focus(); }
+function open(id) { $(id).hidden = false; if (id === 'profile') { $('nameMsg').className = ''; $('nameMsg').textContent = t('prof.nameRules'); $('accMsg').textContent = ''; $('delMsg').textContent = ''; delArmed = 0; renderProfile(); } if (id === 'lb') renderLb(); $(id).querySelector('.x')?.focus(); }
 function close(id) { $(id).hidden = true; }
 $('chip').addEventListener('click', () => open('profile'));
 $('openProfile').addEventListener('click', () => open('profile'));
 $('openLb').addEventListener('click', () => open('lb'));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => close(b.dataset.close)));
-['profile', 'lb'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id) close(id); }));
+['profile', 'lb', 'legal'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id) close(id); }));
 
 /* ---------- limbă ---------- */
 function renderLang() { document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === getLang()))); }
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
-onLang(() => { renderLang(); renderChip(); if (!$('profile').hidden) renderProfile(); if (!$('lb').hidden) renderLb(); if (!$('end').hidden && lastSummary) renderEndHead(lastSummary); });
+onLang(() => { renderLang(); renderChip(); if (!$('legal').hidden) renderLegal(); if (!$('profile').hidden) renderProfile(); if (!$('lb').hidden) renderLb(); if (!$('end').hidden && lastSummary) renderEndHead(lastSummary); });
 
 /* ---------- meci ---------- */
 document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => { chosen = b.dataset.s; document.querySelectorAll('.sz').forEach(o => o.setAttribute('aria-pressed', String(o === b))); }));
@@ -142,6 +169,7 @@ window.addEventListener('keydown', e => {
   if (typing(e.target) && e.key !== 'Escape') return;
   if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
   if (e.key === 'Escape' && !$('profile').hidden) return close('profile');
+  if (e.key === 'Escape' && !$('legal').hidden) return close('legal');
   if (e.key === 'Escape' && !$('lb').hidden) return close('lb');
   setPause(!paused);
 });
