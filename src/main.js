@@ -132,7 +132,12 @@ $('quit').addEventListener('click', () => {
   setPause(false); game.scene.pause('play'); $('hud').hidden = true; $('menu').hidden = false;
   if (s) be.submitMatch(s).then(renderChip).catch(() => {});
 });
+/* când scrii într-un câmp (nume, email), tastele nu mai ajung la joc */
+const typing = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+document.addEventListener('focusin', e => { if (typing(e.target) && game) game.input.keyboard.enabled = false; });
+document.addEventListener('focusout', e => { if (typing(e.target) && game) game.input.keyboard.enabled = true; });
 window.addEventListener('keydown', e => {
+  if (typing(e.target) && e.key !== 'Escape') return;
   if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
   if (e.key === 'Escape' && !$('profile').hidden) return close('profile');
   if (e.key === 'Escape' && !$('lb').hidden) return close('lb');
