@@ -1,0 +1,132 @@
+import Phaser from 'phaser';
+import { t } from '../i18n.js';
+import { ui } from '../ui/hud.js';
+import { WEAPONS, BOOM, PREF, SS, AIR, mkWeapon, clamp } from './config.js';
+
+/* ---------- tanc ---------- */
+export class Tank{
+  constructor(sc,x,y){Object.assign(this,{sc,hp:900,max:900,alive:true,driver:null,ang:-Math.PI/2,tang:-Math.PI/2,last:0});
+    this.spr=sc.physics.add.image(x,y,'tankBody').setDepth(13).setRotation(this.ang);this.spr.body.setCircle(25,8,-2);this.spr.body.pushable=false;this.spr.setCollideWorldBounds(true);
+    this.tur=sc.add.image(x,y,'tankTurret').setOrigin(22/64,.5).setDepth(14).setRotation(this.tang);}
+  get x(){return this.spr.x} get y(){return this.spr.y}
+  damage(d,src){if(!this.alive)return;this.hp-=d;this.spr.setTintFill(0xffffff);this.sc.time.delayedCall(50,()=>{if(this.alive)this.spr.clearTint();});if(this.hp<=0)this.wreck(src);}
+  wreck(src){this.alive=false;this.hp=0;this.spr.clearTint().setTexture('tankWreck');this.tur.setTint(0x3a3a36);this.spr.body.setVelocity(0,0);this.spr.body.setImmovable(true);this.spr.body.moves=false;
+    if(this.driver)this.sc.exitTank(this.driver);ui.feed(t('feed.tankDestroyed'),true);this.sc.explode(this.x,this.y,{r:140,dmg:60,tankDmg:0},src,true);}
+}
+
+/* ---------- turele care păzesc baza (doar Javelin le distruge) ---------- */
+const TURRET={dmg:7,range:420,rate:260,spread:.09,speed:1000,snd:[2200,.07]};
+export class Turret{
+  constructor(sc,x,y){Object.assign(this,{sc,x,y,hp:350,alive:true,name:t('turret.name'),kills:0,isPlayer:false,ang:Math.random()*6.283,last:0,tT:Math.random()*.25,target:null});
+    this.base=sc.physics.add.staticImage(x,y,'turretBase').setDepth(6);this.base.body.setCircle(18,4,4);sc.solids.push(this.base);
+    this.gun=sc.add.image(x,y,'turretGun').setOrigin(16/48,.5).setDepth(7).setRotation(this.ang);sc.turrets.push(this);}
+  update(dt,time){if(!this.alive)return;const sc=this.sc;this.tT-=dt;
+    if(this.tT<=0){this.tT=.25;let best=null,bd=TURRET.range;for(const s of sc.soldiers){if(!s.alive||s.state!=='ground')continue;const d=Math.hypot(s.x-this.x,s.y-this.y);if(s.hidden&&d>150)continue;if(d<bd&&sc.los(this.x,this.y,s.x,s.y)){bd=d;best=s;}}this.target=best;}
+    const t=this.target;if(!t||!t.alive){this.ang+=dt*.6;this.gun.setRotation(this.ang);return;}
+    const ta=Math.atan2(t.y-this.y,t.x-this.x);this.ang=Phaser.Math.Angle.RotateTo(this.ang,ta,2.6*dt);this.gun.setRotation(this.ang);
+    if(Math.abs(Phaser.Math.Angle.Wrap(ta-this.ang))<.15&&time-this.last>TURRET.rate){this.last=time;sc.fire(this,this.ang+(Math.random()-.5)*2*TURRET.spread,TURRET);sc.muzzle(this,this.ang,TURRET);}}
+  damage(d,src){if(!this.alive)return;this.hp-=d;this.base.setTintFill(0xffffff);this.sc.time.delayedCall(60,()=>{if(this.alive)this.base.clearTint();});
+    if(this.hp<=0){this.alive=false;this.target=null;this.base.clearTint().setTexture('turretWreck');this.gun.setTint(0x2a2a26);
+      const n=this.sc.turrets.filter(t=>t.alive).length;if(src&&src.isPlayer)this.sc.stats.turrets++;ui.feed(n?t('feed.turretDown',{n}):t('feed.allTurrets'),!!(src&&src.isPlayer));}}
+}
+
+/* ---------- soldat (jucător sau bot) ---------- */
+export class Soldier{
+  constructor(sc,isPlayer,name){
+    Object.assign(this,{sc,isPlayer,name,hp:100,armor:0,alive:true,state:'heli',kills:0,medkits:0,grenades:0,cur:0,lastShot:0,reloading:false,reloadUntil:0,vx:0,vy:0,airT:0,landedAt:0,lastHit:-9999,lastAttacker:null,hidden:false,still:0,vehicle:null,dig:null});
+    this.weapons=[mkWeapon('pistol'),null,null];
+    this.sprite=sc.physics.add.image(0,0,isPlayer?'player':'bot').setDepth(isPlayer?11:10);
+    this.sprite.soldier=this;this.sprite.body.setCircle(13,7,7);this.sprite.setScale(SS);this.sprite.setCollideWorldBounds(true);
+    this.sprite.disableBody(true,true);
+    this.chute=sc.add.image(0,0,'chute').setDepth(30).setVisible(false);
+    if(!isPlayer)this.ai={t:0,goal:null,goalT:0,enemy:null,strafe:1,aimErr:0,fireAt:0,nadeAt:0,detourT:0,detour:0,stuck:0,px:0,py:0,seen:new Set(),jumpT:.1+Math.random()*.7};
+    sc.soldiers.push(this);
+  }
+  get x(){return this.sprite.x} get y(){return this.sprite.y} get w(){return this.weapons[this.cur]}
+  ammo(i){const w=this.weapons[i];return w?w.mag+w.reserve:0;}
+  jump(x,y){const W=this.sc.W;x=clamp(x,80,W-80);y=clamp(y,80,W-80);
+    this.state='air';this.airT=0;this.sprite.setActive(true).setVisible(true).setPosition(x,y);this.chute.setVisible(true).setPosition(x,y);
+    if(!this.isPlayer){const a=Math.random()*6.283,d=150+Math.random()*650;this.airTarget={x:clamp(x+Math.cos(a)*d,80,W-80),y:clamp(y+Math.sin(a)*d,80,W-80)};}}
+  land(time){this.state='ground';this.chute.setVisible(false);this.sprite.setScale(SS);this.sprite.enableBody(true,this.x,this.y,true,true);this.landedAt=time;}
+  update(dt,time){
+    if(!this.alive)return;
+    if(this.state==='air'){
+      if(!this.isPlayer){const t=this.airTarget,dx=t.x-this.x,dy=t.y-this.y,d=Math.hypot(dx,dy)||1,sp=Math.min(150,d/Math.max(.2,AIR-this.airT));this.vx=dx/d*sp;this.vy=dy/d*sp;}
+      this.airT+=dt;const W=this.sc.W,x=clamp(this.x+this.vx*dt,40,W-40),y=clamp(this.y+this.vy*dt,40,W-40),k=Math.min(1,this.airT/AIR);
+      this.sprite.setPosition(x,y).setScale(SS*(1.6-.6*k));this.chute.setPosition(x,y-4).setScale(1.3-.45*k).setRotation(this.airT*.4);
+      if(k>=1)this.land(time);return;}
+    if(this.state!=='ground')return;
+    if(this.reloading&&time>=this.reloadUntil)this.finishReload();
+    if(!this.isPlayer)this.think(dt,time);
+  }
+  reload(time){const w=this.w;if(!w||this.reloading||w.mag>=w.magSize||(!w.inf&&w.reserve<=0))return false;this.reloading=true;this.reloadW=w;this.reloadUntil=time+w.reload;return true;}
+  finishReload(){const w=this.reloadW;this.reloading=false;if(!w)return;const need=w.magSize-w.mag,take=w.inf?need:Math.min(need,w.reserve);w.mag+=take;if(!w.inf)w.reserve-=take;}
+  switchTo(i){if(i===this.cur||!this.weapons[i])return;this.cur=i;this.reloading=false;this.lastShot=this.sc.time.now-this.w.rate+250;}
+  cycle(){for(let k=1;k<=3;k++){const i=(this.cur+k)%3;if(this.weapons[i]){this.switchTo(i);return;}}}
+  tryShoot(time,ang,tx,ty){const w=this.w;if(!w||this.reloading||time-this.lastShot<w.rate*(this.isPlayer?1:1.8))return false;
+    if(w.mag<=0){if(!this.reload(time)&&this.cur>0)this.switchTo(0);return false;}
+    w.mag--;this.lastShot=time;
+    for(let i=0;i<w.pellets;i++){const a=ang+(Math.random()-.5)*2*w.spread;if(w.rocket)this.sc.fireRocket(this,a,BOOM[w.rocket],tx,ty);else this.sc.fire(this,a,w);}
+    this.sc.muzzle(this,ang,w);if(w.mag===0)this.reload(time);return true;}
+  damage(d,src,raw,boom){if(!this.alive||this.state!=='ground')return;
+    if(this.hidden&&!raw&&!boom)d*=.4;
+    if(!raw&&this.armor>0){const ab=Math.min(this.armor,d*.5);this.armor-=ab;d-=ab;}
+    this.hp-=d;if(!raw){this.lastHit=this.sc.time.now;if(src&&src.sprite)this.lastAttacker=src;if(this.sprite.visible){this.sprite.setTintFill(0xffffff);this.sc.time.delayedCall(60,()=>{if(this.alive)this.sprite.clearTint();});}}
+    if(this.hp<=0)this.die(raw?null:src);}
+  die(src){
+    if(this.vehicle){const T=this.vehicle;T.driver=null;T.spr.body.setVelocity(0,0);this.vehicle=null;}
+    this.alive=false;this.hp=0;this.reloading=false;this.dig=null;this.hidden=false;
+    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture('dead').setDepth(3).setScale(SS);this.chute.setVisible(false);
+    if(src&&src!==this)src.kills++;
+    const items=[];for(const i of [1,2]){const p=this.weapons[i];if(p&&p.mag+p.reserve>0)items.push({type:'weapon',id:p.id,ammo:p.mag+p.reserve});}
+    if(this.grenades)items.push({type:'grenade',n:this.grenades});if(this.medkits)items.push({type:'medkit',n:this.medkits});
+    if(items.length)this.sc.addBag(this.x+14,this.y+12,items,true);
+    this.sc.onDeath(this,src);}
+  take(items){const labels=[],left=[];
+    for(const it of items){
+      if(it.type==='weapon'){const def=WEAPONS[it.id],sl=def.slot||1,cur=this.weapons[sl],ammo=it.ammo??(def.loot??def.mag*3);
+        if(cur&&cur.id===it.id){cur.reserve+=ammo;labels.push(t(sl===2?'loot.rockets':'loot.ammo',{n:ammo}));continue;}
+        if(!this.isPlayer&&cur&&def.tier<=cur.tier){left.push(it);continue;}
+        if(cur)left.push({type:'weapon',id:cur.id,ammo:cur.mag+cur.reserve});
+        const w=mkWeapon(it.id);w.mag=Math.min(w.magSize,ammo);w.reserve=ammo-w.mag;this.weapons[sl]=w;
+        if(sl===1||this.cur===sl){this.cur=sl;this.reloading=false;}
+        labels.push(sl===2?t('loot.javelin',{n:ammo}):w.name);}
+      else if(it.type==='grenade'){const n=it.n||2;this.grenades+=n;labels.push(t(n>1?'loot.grenades':'loot.grenade',{n}));}
+      else if(it.type==='map'){if(this.isPlayer){if(!this.hasMap){this.hasMap=true;this.sc.onMap();}labels.push(t('loot.map'));}else left.push(it);}
+      else if(it.type==='medkit'){this.medkits+=it.n||1;labels.push(t('loot.medkit'));}
+      else if(it.type==='vest'){this.armor=Math.min(100,this.armor+50);labels.push(t('loot.vest'));}}
+    return{labels,left};}
+  think(dt,time){
+    const sc=this.sc,ai=this.ai,x=this.x,y=this.y,z=sc.zone;
+    ai.t-=dt;ai.goalT+=dt;
+    if(ai.t<=0){ai.t=.3+Math.random()*.25;
+      const e=time>this.landedAt+4000?sc.findEnemy(this,420):null;
+      if(e&&e!==ai.enemy)ai.fireAt=time+600+Math.random()*700;
+      ai.enemy=e;
+      if(!e){
+        const cx=z.next?z.next.x:z.cx,cy=z.next?z.next.y:z.cy,cr=z.next?z.next.r:z.r,dz=Math.hypot(x-cx,y-cy);
+        if(this.lastAttacker&&this.lastAttacker.alive&&time-this.lastHit<3000){ai.goal={x:this.lastAttacker.x,y:this.lastAttacker.y};ai.goalT=0;}
+        else if(dz>cr*.9-30&&cr>0){const f=cr*.45/(dz||1);ai.goal={x:cx+(x-cx)*f,y:cy+(y-cy)*f};ai.goalT=0;}
+        else if(!ai.goal||ai.goalT>9){if(ai.goal&&ai.goal.bag)ai.seen.add(ai.goal.bag);
+          const need=!this.weapons[1]||this.ammo(1)<20||(this.medkits===0&&this.hp<70)||Math.random()<.45,b=need?sc.nearestBag(x,y,900,this):null;
+          ai.goal=b?{x:b.x,y:b.y,bag:b}:sc.randomInZone(x,y);ai.goalT=0;}
+        if(this.hp<55&&this.medkits>0){this.medkits--;this.hp=Math.min(100,this.hp+50);}
+        if(this.cur!==1&&this.ammo(1)>0)this.switchTo(1);else if(this.cur===2)this.switchTo(0);
+        if(this.w.mag<this.w.magSize*.5)this.reload(time);}
+      if(Math.random()<.3)ai.strafe=-ai.strafe;ai.aimErr=(Math.random()-.5)*.34;}
+    let vx=0,vy=0,face=this.sprite.rotation,speed=140;const e=ai.enemy;
+    if(e&&e.alive){const d=Math.hypot(e.x-x,e.y-y),a=Math.atan2(e.y-y,e.x-x);
+      if(e.vehicle&&this.ammo(2)>0){if(this.cur!==2)this.switchTo(2);}else if(this.cur===2)this.switchTo(this.ammo(1)>0?1:0);
+      const pref=PREF[this.w.id],f=d>pref+60?1:d<pref-60?-.8:0;
+      vx=Math.cos(a)*f-Math.sin(a)*ai.strafe*.85;vy=Math.sin(a)*f+Math.cos(a)*ai.strafe*.85;face=a+ai.aimErr;speed=150;
+      if(time>ai.fireAt&&d<this.w.range*.95)this.tryShoot(time,face,e.x,e.y);
+      if(this.grenades>0&&d>150&&d<380&&time>ai.nadeAt){ai.nadeAt=time+4000+Math.random()*4000;if(Math.random()<.4){this.grenades--;sc.throwGrenade(this,e.x+(Math.random()-.5)*60,e.y+(Math.random()-.5)*60);}}}
+    else if(ai.goal){const g=ai.goal,d=Math.hypot(g.x-x,g.y-y);
+      if(g.bag&&d<28){if(!g.bag.empty)sc.openBag(this,g.bag);ai.goal=null;}else if(d<24)ai.goal=null;else{vx=(g.x-x)/d;vy=(g.y-y)/d;face=Math.atan2(vy,vx);}}
+    const len=Math.hypot(vx,vy),moved=Math.hypot(x-ai.px,y-ai.py);
+    if(ai.detourT>0){ai.detourT-=dt;vx=Math.cos(ai.detour);vy=Math.sin(ai.detour);if(!e)face=ai.detour;}
+    else if(len>0){vx/=len;vy/=len;
+      if(moved<speed*dt*.3)ai.stuck+=dt;else ai.stuck=0;
+      if(ai.stuck>.35){ai.detour=Math.atan2(vy,vx)+(Math.random()<.5?1:-1)*(1.6+Math.random()*.8);ai.detourT=.6+Math.random()*.4;ai.stuck=0;}}
+    const tr=sc.terrain(x,y),wm=sc.mul(tr,false);this.wet=tr==='water';this.rough=tr==='rough';this.sprite.body.setVelocity(vx*speed*wm,vy*speed*wm);this.sprite.setRotation(face);ai.px=x;ai.py=y;}
+}

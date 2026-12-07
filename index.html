@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Become a General</title>
+<meta name="description" content="Top-down battle royale in the browser: jump from the helicopter, find weapons and a secret map, steal the tank and rise from Private to General.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="game"></div>
+
+<!-- MENIU -->
+<div class="ov" id="menu">
+  <div class="card">
+    <div class="topbar">
+      <button class="chip" id="chip" type="button"><span id="chipIns"></span><span class="chipTxt"><b id="chipName">…</b><small id="chipRank"></small><i class="xpbar"><i id="chipBar"></i></i></span></button>
+      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ro">RO</button></div>
+    </div>
+    <h1>Become a General</h1>
+    <p class="sub" data-i18n="menu.tagline"></p>
+    <p class="lbl" data-i18n="menu.chooseMap"></p>
+    <div class="sizes">
+      <button class="sz" data-s="mica" aria-pressed="false"><b data-i18n="size.mica"></b><span data-i18n="size.mica.d"></span></button>
+      <button class="sz" data-s="medie" aria-pressed="true"><b data-i18n="size.medie"></b><span data-i18n="size.medie.d"></span></button>
+      <button class="sz" data-s="mare" aria-pressed="false"><b data-i18n="size.mare"></b><span data-i18n="size.mare.d"></span></button>
+    </div>
+    <p class="lbl" data-i18n="menu.terrain"></p>
+    <div class="biomes">
+      <button class="bm" data-b="random" aria-pressed="true"><i class="sw r"></i><span data-i18n="biome.random"></span></button>
+      <button class="bm" data-b="summer" aria-pressed="false"><i class="sw s"></i><span data-i18n="biome.summer"></span></button>
+      <button class="bm" data-b="autumn" aria-pressed="false"><i class="sw a"></i><span data-i18n="biome.autumn"></span></button>
+      <button class="bm" data-b="winter" aria-pressed="false"><i class="sw w"></i><span data-i18n="biome.winter"></span></button>
+      <button class="bm" data-b="desert" aria-pressed="false"><i class="sw d"></i><span data-i18n="biome.desert"></span></button>
+    </div>
+    <button class="go" id="start" data-i18n="menu.start"></button>
+    <div class="row2"><button class="go alt" id="openProfile" data-i18n="menu.profile"></button><button class="go alt" id="openLb" data-i18n="menu.leaderboard"></button></div>
+    <div class="keys">
+      <div data-i18n-html="keys.jump"></div><div data-i18n-html="keys.move"></div><div data-i18n-html="keys.aim"></div>
+      <div data-i18n-html="keys.use"></div><div data-i18n-html="keys.dig"></div><div data-i18n-html="keys.nade"></div>
+      <div data-i18n-html="keys.switch"></div><div data-i18n-html="keys.misc"></div><div data-i18n-html="keys.pause"></div>
+    </div>
+    <p class="note" data-i18n="menu.note"></p>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div class="tl">
+    <button id="pauseBtn" data-i18n-aria="hud.pause">II</button>
+    <div class="panel"><div><b id="alive">0</b> <span data-i18n="hud.alive"></span></div><div><b id="kills">0</b> <span data-i18n="hud.kills"></span></div></div>
+  </div>
+  <div id="msg"></div>
+  <div class="tr"><canvas id="mini" width="160" height="160" data-i18n-aria="hud.minimap"></canvas><div id="feed"></div></div>
+  <div class="bl panel">
+    <div class="bar"><i id="hpb"></i><span id="hpt">100</span></div>
+    <div class="bar arm"><i id="arb" style="width:0"></i><span id="art"></span></div>
+    <div class="med"><span data-i18n="hud.medkits"></span> <b id="med">0</b><kbd>H</kbd> <span data-i18n="hud.grenades"></span> <b id="gren">0</b><kbd>G</kbd></div>
+    <div class="med"><span data-i18n="hud.shovel"></span> <kbd>F</kbd> <span data-i18n="hud.dig"></span></div>
+  </div>
+  <div class="bc"><div class="slot" id="s0"></div><div class="slot" id="s1"></div><div class="slot" id="s2"></div></div>
+  <div id="prompt" hidden></div>
+  <button id="jump" hidden data-i18n="hud.jump"></button>
+</div>
+
+<!-- PAUZĂ -->
+<div class="ov" id="pause" hidden>
+  <div class="card"><h2 data-i18n="pause.title"></h2><p class="sub" data-i18n="pause.text"></p>
+    <p class="note mapinfo" id="pauseMap"></p>
+    <p class="warnline" id="quitWarn" data-i18n="pause.quitWarn" hidden></p>
+    <button class="go" id="resume" data-i18n="pause.resume"></button><button class="go alt" id="quit" data-i18n="pause.quit"></button></div>
+</div>
+
+<!-- FINAL DE MECI -->
+<div class="ov" id="end" hidden>
+  <div class="card"><h2 id="endT"></h2><p class="sub" id="endS"></p>
+    <div class="stats"><div><b id="eP"></b><span data-i18n="end.place"></span></div><div><b id="eK"></b><span data-i18n="end.kills"></span></div><div><b id="eTm"></b><span data-i18n="end.time"></span></div></div>
+    <section class="record">
+      <h3 data-i18n="end.xpTitle"></h3>
+      <ul id="xpLines"></ul>
+      <div class="xptotal"><span data-i18n="end.total"></span><b id="xpTotal"></b></div>
+      <div class="promo" id="promo" hidden></div>
+      <div class="rankrow"><span id="endIns"></span><div class="rankmeta"><b id="endRank"></b><i class="xpbar big"><i id="endBar"></i></i><small id="endNext"></small></div></div>
+      <p class="note" id="endNote"></p>
+    </section>
+    <p class="note mapinfo" id="endMap"></p>
+    <button class="go" id="again" data-i18n="end.again"></button><button class="go alt" id="toMenu" data-i18n="end.menu"></button></div>
+</div>
+
+<!-- PROFIL -->
+<div class="ov top" id="profile" hidden>
+  <div class="card">
+    <button class="x" data-close="profile" data-i18n-aria="prof.close">×</button>
+    <h2 data-i18n="prof.title"></h2>
+    <div class="rankrow"><span id="pIns"></span><div class="rankmeta"><b id="pRank"></b><i class="xpbar big"><i id="pBar"></i></i><small id="pNext"></small></div></div>
+    <form id="nameForm" class="namef">
+      <label for="nameIn" data-i18n="prof.name"></label>
+      <div class="inrow"><input id="nameIn" maxlength="16" autocomplete="off" spellcheck="false"><button class="go small" data-i18n="prof.save"></button></div>
+      <small id="nameMsg" data-i18n="prof.nameRules"></small>
+    </form>
+    <div class="stats four"><div><b id="pXp"></b><span data-i18n="prof.xp"></span></div><div><b id="pM"></b><span data-i18n="prof.matches"></span></div><div><b id="pW"></b><span data-i18n="prof.wins"></span></div><div><b id="pK"></b><span data-i18n="prof.kills"></span></div></div>
+    <section class="acct">
+      <h3 data-i18n="acc.title"></h3>
+      <p id="accText"></p>
+      <form id="emailForm" class="inrow" hidden><input id="emailIn" type="email" required data-i18n-ph="acc.emailPh" autocomplete="email"></form>
+      <div class="row2" id="accBtns"></div>
+      <small id="accMsg"></small>
+    </section>
+    <details class="ladder"><summary data-i18n="prof.ladder"></summary><ol id="ladder"></ol></details>
+  </div>
+</div>
+
+<!-- CLASAMENT -->
+<div class="ov top" id="lb" hidden>
+  <div class="card">
+    <button class="x" data-close="lb" data-i18n-aria="prof.close">×</button>
+    <h2 data-i18n="lb.title"></h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-kind="all" data-i18n="lb.all"></button><button role="tab" data-kind="week" data-i18n="lb.week"></button>
+      <button role="tab" data-kind="wins" data-i18n="lb.wins"></button><button role="tab" data-kind="kills" data-i18n="lb.kills"></button>
+    </div>
+    <div class="lbwrap"><table class="lbt"><thead><tr><th>#</th><th data-i18n="lb.player"></th><th id="lbV" class="num"></th></tr></thead><tbody id="lbBody"></tbody></table></div>
+    <p class="note" id="lbNote"></p>
+  </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
