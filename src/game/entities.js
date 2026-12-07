@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { t } from '../i18n.js';
 import { ui } from '../ui/hud.js';
 import { WEAPONS, BOOM, PREF, SS, AIR, mkWeapon, clamp } from './config.js';
+import { TS, K } from './textures.js';
 
 /* ---------- vehicule: tancul și jeep-ul ----------
    kind: tank (tun, blindat) | jeep (rapid, fără armă; cu mitralieră dacă ai cumpărat-o în cartierul general)
@@ -13,10 +14,10 @@ export class Vehicle{
   constructor(sc,x,y,kind='tank',o={}){const V=VEH[kind];Object.assign(this,{sc,kind,V,hp:V.hp,max:V.hp,alive:true,driver:null,ang:o.ang??-Math.PI/2,tang:o.ang??-Math.PI/2,last:0,
       mg:!!o.mg,enemy:!!o.enemy,armored:!!o.armored,team:o.team||null,name:o.name||'',kills:0,isPlayer:false});
     if(this.mg){this.hp=this.max=650;}
-    this.spr=sc.physics.add.image(x,y,V.body).setDepth(13).setRotation(this.ang);
-    if(kind==='tank')this.spr.body.setCircle(25,8,-2);else this.spr.body.setCircle(18,9,-1);
+    this.spr=sc.physics.add.image(x,y,V.body).setScale(K).setDepth(13).setRotation(this.ang);
+    if(kind==='tank')this.spr.body.setCircle(25*TS,8*TS,-2*TS);else this.spr.body.setCircle(18*TS,9*TS,-1*TS);
     this.spr.body.pushable=false;this.spr.setCollideWorldBounds(true);this.spr.vehicle=this;
-    this.tur=(kind==='tank'||this.mg)?sc.add.image(x,y,V.gun).setOrigin(V.gunO,.5).setDepth(14).setRotation(this.tang):null;
+    this.tur=(kind==='tank'||this.mg)?sc.add.image(x,y,V.gun).setScale(K).setOrigin(V.gunO,.5).setDepth(14).setRotation(this.tang):null;
     if(this.enemy)this.spr.setTint(0xb8a8a0);
     sc.vehicles.push(this);}
   get x(){return this.spr.x} get y(){return this.spr.y}
@@ -31,8 +32,8 @@ export class Tank extends Vehicle{constructor(sc,x,y,o){super(sc,x,y,'tank',o);}
 const TURRET={dmg:7,range:420,rate:260,spread:.09,speed:1000,snd:[2200,.07]};
 export class Turret{
   constructor(sc,x,y,team){Object.assign(this,{sc,x,y,team:team||null,hp:350,alive:true,name:t('turret.name'),kills:0,isPlayer:false,ang:Math.random()*6.283,last:0,tT:Math.random()*.25,target:null});
-    this.base=sc.physics.add.staticImage(x,y,'turretBase').setDepth(6);this.base.body.setCircle(18,4,4);sc.solids.push(this.base);
-    this.gun=sc.add.image(x,y,'turretGun').setOrigin(16/48,.5).setDepth(7).setRotation(this.ang);sc.turrets.push(this);}
+    this.base=sc.physics.add.staticImage(x,y,'turretBase').setScale(K).refreshBody().setDepth(6);this.base.body.setCircle(18,4,4);sc.solids.push(this.base);
+    this.gun=sc.add.image(x,y,'turretGun').setScale(K).setOrigin(16/48,.5).setDepth(7).setRotation(this.ang);sc.turrets.push(this);}
   update(dt,time){if(!this.alive)return;const sc=this.sc;this.tT-=dt;
     if(this.tT<=0){this.tT=.25;let best=null,bd=TURRET.range;for(const s of sc.soldiers){if(!s.alive||s.state!=='ground'||(this.team&&s.team===this.team))continue;const d=Math.hypot(s.x-this.x,s.y-this.y);if(s.hidden&&d>150)continue;if(d<bd&&sc.los(this.x,this.y,s.x,s.y)){bd=d;best=s;}}this.target=best;}
     const t=this.target;if(!t||!t.alive){this.ang+=dt*.6;this.gun.setRotation(this.ang);return;}
@@ -49,10 +50,10 @@ export class Soldier{
     Object.assign(this,{sc,isPlayer,name,team:o.team||null,maxHp:100,dmgMul:1,hp:100,armor:0,alive:true,state:'heli',kills:0,medkits:0,grenades:0,cur:0,lastShot:0,reloading:false,reloadUntil:0,vx:0,vy:0,airT:0,landedAt:0,lastHit:-9999,lastAttacker:null,hidden:false,still:0,vehicle:null,dig:null});
     this.weapons=[mkWeapon('pistol'),null,null];
     this.sprite=sc.physics.add.image(0,0,o.tex||(isPlayer?'player':'bot')).setDepth(isPlayer?11:10);
-    this.sprite.soldier=this;this.sprite.body.setCircle(13,7,7);this.sprite.setScale(SS);this.sprite.setCollideWorldBounds(true);
+    this.sprite.soldier=this;this.sprite.body.setCircle(13*TS,7*TS,7*TS);this.sprite.setScale(SS*K);this.sprite.setCollideWorldBounds(true);
     this.sprite.disableBody(true,true);
-    this.chute=sc.add.image(0,0,isPlayer?'chute':'chuteBot').setDepth(isPlayer?31:30).setVisible(false);
-    this.legs=sc.add.image(0,0,'legsIdle').setDepth((isPlayer?11:10)-.5).setScale(SS).setVisible(false);this.legT=0;
+    this.chute=sc.add.image(0,0,isPlayer?'chute':'chuteBot').setScale(K).setDepth(isPlayer?31:30).setVisible(false);
+    this.legs=sc.add.image(0,0,'legsIdle').setDepth((isPlayer?11:10)-.5).setScale(SS*K).setVisible(false);this.legT=0;
     if(!isPlayer)this.ai={t:0,goal:null,goalT:0,enemy:null,strafe:1,aimErr:0,fireAt:0,nadeAt:0,detourT:0,detour:0,stuck:0,px:0,py:0,seen:new Set(),jumpT:.1+Math.random()*.7};
     sc.soldiers.push(this);
   }
@@ -61,7 +62,7 @@ export class Soldier{
   jump(x,y){const W=this.sc.W;x=clamp(x,80,W-80);y=clamp(y,80,W-80);
     this.state='air';this.airT=0;this.sprite.setActive(true).setVisible(true).setPosition(x,y);this.chute.setVisible(true).setPosition(x,y);
     if(!this.isPlayer){const a=Math.random()*6.283,d=150+Math.random()*650;this.airTarget={x:clamp(x+Math.cos(a)*d,80,W-80),y:clamp(y+Math.sin(a)*d,80,W-80)};}}
-  land(time){this.state='ground';this.chute.setVisible(false);this.sprite.setScale(SS);this.sprite.enableBody(true,this.x,this.y,true,true);this.landedAt=time;}
+  land(time){this.state='ground';this.chute.setVisible(false);this.sprite.setScale(SS*K);this.sprite.enableBody(true,this.x,this.y,true,true);this.landedAt=time;}
   update(dt,time){
     if(!this.alive)return;
     if(this.state==='air'){
@@ -70,7 +71,7 @@ export class Soldier{
       // baza neutră e zonă interzisă la aterizare: parașuta e împinsă în afara gardului
       const B=this.sc.base,m=60;this.airBlocked=false;
       if(B&&x>B.x-m&&x<B.right+m&&y>B.y-m&&y<B.bottom+m){const d=[x-(B.x-m),(B.right+m)-x,y-(B.y-m),(B.bottom+m)-y],i=d.indexOf(Math.min(...d));if(i===0)x=B.x-m;else if(i===1)x=B.right+m;else if(i===2)y=B.y-m;else y=B.bottom+m;this.airBlocked=true;}
-      this.sprite.setPosition(x,y).setScale(SS*(1.6-.6*k));this.chute.setPosition(x,y-4).setScale(1.3-.45*k).setRotation(this.airT*.4);
+      this.sprite.setPosition(x,y).setScale(SS*K*(1.6-.6*k));this.chute.setPosition(x,y-4).setScale(K*(1.3-.45*k)).setRotation(this.airT*.4);
       if(k>=1)this.land(time);return;}
     if(this.state!=='ground')return;
     if(this.reloading&&time>=this.reloadUntil)this.finishReload();
@@ -100,7 +101,7 @@ export class Soldier{
   die(src){
     if(this.vehicle){const T=this.vehicle;T.driver=null;T.spr.body.setVelocity(0,0);this.vehicle=null;}
     this.alive=false;this.hp=0;this.reloading=false;this.dig=null;this.hidden=false;
-    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture('dead').setDepth(3).setScale(SS);this.chute.setVisible(false);
+    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture('dead').setDepth(3).setScale(SS*K);this.chute.setVisible(false);
     if(src&&src!==this)src.kills++;
     const items=[];for(const i of [1,2]){const p=this.weapons[i];if(p&&p.mag+p.reserve>0)items.push({type:'weapon',id:p.id,ammo:p.mag+p.reserve});}
     if(this.grenades)items.push({type:'grenade',n:this.grenades});if(this.medkits)items.push({type:'medkit',n:this.medkits});

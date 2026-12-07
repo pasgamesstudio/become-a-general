@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { t, setLang, getLang, onLang, num } from './i18n.js';
 import { Play } from './game/Play.js';
 import { initAudio } from './game/audio.js';
-import { fmt } from './game/config.js';
+import { fmt, DPR } from './game/config.js';
 import * as be from './backend.js';
 import { RANKS, rankInfo, rankIndex, rankName } from './progression.js';
 import { insignia } from './ui/insignia.js';
@@ -201,13 +201,15 @@ function startGame(extra) {
   const data = { size: chosen, biome: qs.get('biome') || chosenBiome, seed, name: be.getProfile()?.name, onEnd: showEnd, ...(extra || {}) };
   lastStart = extra || null;
   if (!game) {
-    game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', backgroundColor: '#151a10', scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
+    game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', backgroundColor: '#151a10', scale: { mode: Phaser.Scale.NONE, width: window.innerWidth * DPR, height: window.innerHeight * DPR, zoom: 1 / DPR },
       input: { activePointers: 3 }, physics: { default: 'arcade', arcade: { fps: touch.active ? 90 : 120, debug: false } }, scene: [] });
     game.scene.add('play', Play, true, data);
   } else { game.scene.resume('play'); game.scene.start('play', data); }
 }
 const scene = () => game && game.scene.getScene('play');
-window.__bagScene = scene; // pentru teste și depanare din consolă
+window.__bagScene = scene;
+/* jocul se desenează la rezoluția reală a ecranului (DPR), iar canvas-ul e afișat la mărimea ferestrei */
+window.addEventListener('resize', () => { if (game) game.scale.resize(window.innerWidth * DPR, window.innerHeight * DPR); }); // pentru teste și depanare din consolă
 
 function setPause(on) {
   if (!game || $('hud').hidden || !$('end').hidden) return;

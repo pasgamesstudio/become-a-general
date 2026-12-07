@@ -251,7 +251,6 @@ body.touch .rotate{animation:fadeaway .8s 7s forwards}
 .objp li::before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border:2px solid var(--acc);transform:rotate(45deg)}
 .objp li.ok{color:var(--good);text-decoration:line-through;text-decoration-color:rgba(143,220,106,.6)}
 .objp li.ok::before{background:var(--good);border-color:var(--good)}
-body.campaign .bl{top:auto}
 body.touch .objp{display:none}
 @media (max-width:700px){body.touch .objp{display:none}}
 #airBtn{position:absolute;right:16px;bottom:200px;pointer-events:auto;border:2px solid #ff5a3a;background:rgba(40,12,8,.75);color:var(--ink);border-radius:24px;padding:6px 14px;font-weight:700;display:flex;gap:8px;align-items:center;min-height:44px}
@@ -279,3 +278,74 @@ body.touch #airBtn b{display:none}
 .shop button:disabled{background:transparent;color:var(--mute);border-color:var(--line);cursor:default}
 .shop .own{color:var(--good);font-weight:700;font-size:14px}
 #hqMsg.bad{color:var(--bad)}#hqMsg.ok{color:var(--good)}
+
+/* =====================================================================
+   Finisaj vizual (v0.4): aceeași paletă oliv/nisip/portocaliu, mai curat și mai detaliat.
+   Hartă topografică în fundalul meniurilor, dosare cu colțuri marcate, butoane cu relief,
+   HUD de sticlă fumurie cu repere tactice, bare segmentate.
+   ===================================================================== */
+:root{--panel:rgba(14,18,10,.72);--edge:rgba(216,195,143,.42);--glass:blur(6px) saturate(1.15)}
+.ov{background:
+  radial-gradient(ellipse at 50% 30%,rgba(86,108,52,.55),rgba(10,13,7,.96) 75%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cg fill='none' stroke='%23d8c38f' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M-20 80 C 60 40 120 120 210 90 S 360 30 440 70'/%3E%3Cpath d='M-20 130 C 70 90 130 170 220 140 S 350 80 440 120'/%3E%3Cpath d='M-20 180 C 80 150 140 220 230 190 S 340 140 440 170'/%3E%3Cpath d='M-20 250 C 50 230 150 300 240 260 S 360 210 440 250'/%3E%3Cpath d='M-20 310 C 60 290 160 350 250 320 S 370 280 440 310'/%3E%3Cpath d='M-20 370 C 70 350 170 410 260 380 S 380 340 440 370'/%3E%3Ccircle cx='300' cy='230' r='28'/%3E%3Ccircle cx='300' cy='230' r='48'/%3E%3Ccircle cx='90' cy='300' r='20'/%3E%3C/g%3E%3Cg stroke='%23d8c38f' stroke-opacity='.05'%3E%3Cpath d='M0 0H420M0 105H420M0 210H420M0 315H420M0 0V420M105 0V420M210 0V420M315 0V420'/%3E%3C/g%3E%3C/svg%3E") ,#12160d}
+.ov.top{background:rgba(8,10,6,.78);backdrop-filter:blur(3px)}
+.card{background:linear-gradient(180deg,#28311b,#20281600 60%),var(--card);border-color:var(--edge);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,200,.07),inset 0 0 0 1px rgba(0,0,0,.35)}
+.card::before{background:#28311b;border-color:var(--edge)}
+.card::after{content:"";position:absolute;inset:8px;pointer-events:none;border-radius:3px;
+  background:
+    linear-gradient(var(--acc),var(--acc)) top left/18px 2px no-repeat,linear-gradient(var(--acc),var(--acc)) top left/2px 18px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) top right/18px 2px no-repeat,linear-gradient(var(--acc),var(--acc)) top right/2px 18px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) bottom left/18px 2px no-repeat,linear-gradient(var(--acc),var(--acc)) bottom left/2px 18px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) bottom right/18px 2px no-repeat,linear-gradient(var(--acc),var(--acc)) bottom right/2px 18px no-repeat;opacity:.55}
+h1{letter-spacing:.01em;filter:drop-shadow(0 2px 0 #0d1008);background:linear-gradient(180deg,#f0dfae,#c9b072);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1::after{content:"";display:block;width:84px;height:3px;margin-top:10px;background:linear-gradient(90deg,var(--acc),transparent)}
+.go{background:linear-gradient(180deg,#ff9440,#f06d10);box-shadow:0 2px 0 #8a3c06,0 8px 20px rgba(240,109,16,.18),inset 0 1px 0 rgba(255,230,190,.45);letter-spacing:.02em;transition:transform .12s,filter .12s,box-shadow .12s}
+.go:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
+.go:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #8a3c06,inset 0 1px 0 rgba(255,230,190,.3)}
+.go:disabled{filter:grayscale(.6) brightness(.7);cursor:default}
+.go.alt{background:linear-gradient(180deg,#3d4b2c,#323e24);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,240,200,.08),0 2px 0 #151a0e}
+.go.alt:hover:not(:disabled){border-color:var(--edge)}
+.sz,.bm,.stats div,.chip{border-color:var(--line);box-shadow:inset 0 1px 0 rgba(255,240,200,.05)}
+.sz{border-width:1px}
+.sz[aria-pressed=true],.bm[aria-pressed=true]{background:linear-gradient(180deg,#43532f,#38452a);box-shadow:inset 0 0 0 1px var(--acc),0 0 18px rgba(255,122,26,.12)}
+.modes button{transition:color .15s,background .15s}
+.modes button[aria-selected="true"]{background:linear-gradient(180deg,#3a4729,#2d3820)}
+.brief{background:linear-gradient(90deg,rgba(255,122,26,.07),transparent 40%),#1c2313;box-shadow:inset 0 1px 0 rgba(255,240,200,.05)}
+.brief h3{color:#f0dfae}
+.record{background:#1b2213;box-shadow:inset 0 1px 0 rgba(255,240,200,.05)}
+.shop li{transition:border-color .15s,transform .15s}
+.shop li:not(.locked):hover{border-color:var(--edge);transform:translateY(-1px)}
+.hqart{box-shadow:inset 0 0 40px rgba(0,0,0,.35);border-color:var(--edge)}
+
+/* HUD: sticlă fumurie, repere în colțuri */
+.panel,#pauseBtn,.slot,#feed div,#prompt,#mini{backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass)}
+.panel{border-color:var(--edge);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.06)}
+.tl .panel{position:relative}
+.panel::after{content:"";position:absolute;inset:-1px;pointer-events:none;border-radius:6px;
+  background:linear-gradient(var(--sand),var(--sand)) top left/10px 2px no-repeat,linear-gradient(var(--sand),var(--sand)) top left/2px 10px no-repeat,
+             linear-gradient(var(--sand),var(--sand)) bottom right/10px 2px no-repeat,linear-gradient(var(--sand),var(--sand)) bottom right/2px 10px no-repeat;opacity:.6}
+.tl b{font:400 22px 'Black Ops One',system-ui;font-variant-numeric:tabular-nums}
+#msg{font-size:20px;letter-spacing:.02em;padding:4px 18px;background:linear-gradient(90deg,transparent,rgba(10,13,7,.55) 18%,rgba(10,13,7,.55) 82%,transparent);border-radius:2px}
+#msg.warn{color:#ffb08f;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{color:#ff6a3a}}
+#mini{border:1px solid var(--edge);box-shadow:0 6px 18px rgba(0,0,0,.4),0 0 0 3px rgba(10,13,7,.55)}
+.tr{position:absolute}
+.tr::before{content:"N";position:absolute;top:-2px;left:50%;transform:translate(-50%,-50%);font:400 12px 'Black Ops One',system-ui;color:#1b1205;background:var(--sand);border-radius:3px;padding:0 4px;z-index:1}
+#feed div{border-left:3px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#feed .me{border-left-color:var(--acc)}
+.bar{background:#2a1510;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+.bar i{background:linear-gradient(180deg,#a6ec7c,#5fb03f 55%,#3f8a2a)}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(10,13,7,.55) calc(10% - 2px) 10%);pointer-events:none}
+.bar.arm i{background:linear-gradient(180deg,#bcd6ff,#6a94ea 55%,#4a6fc4)}
+.slot{border-width:1px;border-color:var(--edge);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.06);transition:border-color .15s,box-shadow .15s,transform .15s}
+.slot.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 20px rgba(255,122,26,.25),inset 0 1px 0 rgba(255,240,200,.08);transform:translateY(-2px)}
+.slot span{font-family:'Black Ops One',system-ui;font-weight:400;letter-spacing:.02em}
+.slot span.e{font-family:inherit}
+#prompt{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,122,26,.15),0 8px 22px rgba(0,0,0,.4);font-weight:700}
+#prompt::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;background:var(--acc);transform:rotate(45deg) translateY(-1px)}
+#jump{background:linear-gradient(180deg,#ff9440,#f06d10);box-shadow:0 2px 0 #8a3c06,0 10px 28px rgba(0,0,0,.5);animation:breathe 1.4s ease-in-out infinite alternate}
+@keyframes breathe{to{box-shadow:0 2px 0 #8a3c06,0 0 0 8px rgba(255,122,26,.18),0 10px 28px rgba(0,0,0,.5)}}
+.stick{background:radial-gradient(circle,rgba(216,195,143,.08),rgba(12,16,9,.5) 70%);border-color:var(--edge);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.stick i{background:radial-gradient(circle at 40% 35%,#efe0b0,#b9a46e);box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 -2px 0 rgba(0,0,0,.2)}
+.tacts button,.tsmall button{backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border-color:var(--edge);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.08)}
+@media (prefers-reduced-motion:reduce){#jump,#msg.warn{animation:none}}

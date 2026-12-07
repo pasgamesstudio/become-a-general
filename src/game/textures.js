@@ -1,20 +1,38 @@
 /* toate texturile sunt desenate din cod: nu există imagini externe, deci nicio problemă de licență */
-function T(sc,key,w,h,fn){const g=sc.make.graphics({x:0,y:0,add:false});fn(g);g.generateTexture(key,w,h);g.destroy();}
+/* texturile se desenează la rezoluție dublă (TS) și se afișează la jumătate (K): pe ecranele fine rămân clare */
+export const TS=2,K=1/TS;
+function T(sc,key,w,h,fn){const g=sc.make.graphics({x:0,y:0,add:false});g.scaleCanvas(TS,TS);fn(g);g.generateTexture(key,w*TS,h*TS);g.destroy();}
 export function makeTextures(sc){
   if(sc.textures.exists('player'))return;
   const O=0x14160f;
   // soldat văzut de sus, privește spre dreapta: rucsac, umeri, brațe care țin arma, cască
   const man=(body,dark,helm,band,skin)=>g=>{
-    g.fillStyle(0x000000,.28);g.fillEllipse(22,24,34,30);
-    g.fillStyle(O);g.fillRoundedRect(4,11,13,20,4);g.fillStyle(dark);g.fillRoundedRect(5,12,11,18,3);g.fillStyle(0x000000,.25);g.fillRect(5,20,11,2);
-    g.lineStyle(8,O);g.lineBetween(19,9,31,17);g.lineBetween(19,31,32,23);
+    const lt=c=>{const r=Math.min(255,((c>>16)&255)+34),gg=Math.min(255,((c>>8)&255)+30),bb=Math.min(255,(c&255)+22);return(r<<16)|(gg<<8)|bb;};
+    // umbră moale
+    g.fillStyle(0x000000,.16);g.fillEllipse(23,25,38,33);g.fillStyle(0x000000,.18);g.fillEllipse(22,24,32,28);
+    // rucsac cu buzunare și curele
+    g.fillStyle(O);g.fillRoundedRect(3.5,10.5,14,21,4);g.fillStyle(dark);g.fillRoundedRect(4.5,11.5,12,19,3);
+    g.fillStyle(lt(dark),.55);g.fillRoundedRect(5.5,12.5,5,17,2);g.fillStyle(0x000000,.28);g.fillRect(4.5,19.5,12,1.6);g.fillRect(4.5,24,12,1);
+    g.fillStyle(O);g.fillRoundedRect(6,7.5,7,4,1.5);g.fillRoundedRect(6,28.5,7,4,1.5);
+    // brațe
+    g.lineStyle(8.5,O);g.lineBetween(19,9,31,17);g.lineBetween(19,31,32,23);
     g.lineStyle(6,body);g.lineBetween(19,9,31,17);g.lineBetween(19,31,32,23);
-    g.fillStyle(O);g.fillEllipse(19,20,20,32);g.fillStyle(body);g.fillEllipse(19,20,17,29);
-    g.fillStyle(dark);g.fillRect(16,7,3,26);
-    if(band){g.fillStyle(band);g.fillRect(16,6,7,5);g.fillRect(16,29,7,5);}
-    g.fillStyle(O);g.fillRect(25,18,15,5);g.fillStyle(0x3a3d36);g.fillRect(26,19,13,3);g.fillStyle(0x6a6d64);g.fillRect(28,19,5,1);
-    g.fillStyle(O);g.fillCircle(31,17,3.6);g.fillCircle(33,23,3.6);g.fillStyle(skin);g.fillCircle(31,17,2.6);g.fillCircle(33,23,2.6);
-    g.fillStyle(O);g.fillCircle(20,20,8.5);g.fillStyle(helm);g.fillCircle(20,20,7.3);g.fillStyle(0xffffff,.22);g.fillCircle(18,17,3.2);g.fillStyle(0x000000,.18);g.fillCircle(22,23,3);};
+    g.lineStyle(2,lt(body),.6);g.lineBetween(20,8,30,15);g.lineBetween(20,29.5,30,22.5);
+    // trunchi cu vestă tactică
+    g.fillStyle(O);g.fillEllipse(19,20,21,33);g.fillStyle(body);g.fillEllipse(19,20,18,30);
+    g.fillStyle(lt(body),.45);g.fillEllipse(17,16,10,16);
+    g.fillStyle(dark);g.fillRect(15.5,6.5,3.5,27);g.fillStyle(0x000000,.25);g.fillRect(18.5,6.5,1,27);
+    g.fillStyle(dark);g.fillRoundedRect(21,10,4,5,1);g.fillRoundedRect(21,25,4,5,1);
+    if(band){g.fillStyle(O);g.fillRect(15.5,5.5,8,6);g.fillRect(15.5,28.5,8,6);g.fillStyle(band);g.fillRect(16,6,7,5);g.fillRect(16,29,7,5);g.fillStyle(0xffffff,.25);g.fillRect(16,6,7,1.5);g.fillRect(16,29,7,1.5);}
+    // pușcă: țeavă, corp, încărcător, cătare
+    g.fillStyle(O);g.fillRect(24.5,17.5,16,6);g.fillStyle(0x34372f);g.fillRect(25.5,18.5,14,4);
+    g.fillStyle(0x50544a);g.fillRect(27,18.5,6,1.4);g.fillStyle(O);g.fillRect(38.5,19,2,3);g.fillRect(29,22.5,3,3.2);g.fillStyle(0x2a2c26);g.fillRect(29.5,22.5,2,2.6);
+    // mâini (mănuși)
+    g.fillStyle(O);g.fillCircle(31,17,3.8);g.fillCircle(33,23,3.8);g.fillStyle(skin);g.fillCircle(31,17,2.8);g.fillCircle(33,23,2.8);g.fillStyle(0xffffff,.25);g.fillCircle(30.4,16.2,1.1);g.fillCircle(32.4,22.2,1.1);
+    // cască cu bor, plasă și reflex
+    g.fillStyle(O);g.fillCircle(20,20,9);g.fillStyle(helm);g.fillCircle(20,20,7.8);
+    g.lineStyle(1.2,0x000000,.22);g.strokeCircle(20,20,5.6);g.lineBetween(14.5,20,25.5,20);g.lineBetween(20,14.5,20,25.5);
+    g.fillStyle(lt(helm),.7);g.fillCircle(18,17.5,3.6);g.fillStyle(0xffffff,.28);g.fillCircle(17.3,16.6,1.6);g.fillStyle(0x000000,.2);g.fillCircle(22.5,23,3.2);};
   // picioare (sub corp): 4 cadre de mers + poziția de repaus; privesc spre dreapta, ca soldatul
   const legs=(lx,rx)=>g=>{for(const [fx,y] of [[lx,14],[rx,26]]){g.lineStyle(6,O);g.lineBetween(20,y,fx,y);g.lineStyle(4,0x3d4630);g.lineBetween(20,y,fx,y);
       g.fillStyle(O);g.fillEllipse(fx,y,11,7);g.fillStyle(0x2b2419);g.fillEllipse(fx,y,9,5);}};
@@ -45,8 +63,8 @@ export function makeTextures(sc){
   T(sc,'dropBag',26,20,bag(0x4b5a2a,0x343f1c,0xff7a1a));
   T(sc,'bagOpen',26,20,bag(0x6b4a26,0,0,true));
   T(sc,'bagEmpty',26,20,bag(0x55524a,0,0,true));
-  T(sc,'bullet',10,3,g=>{g.fillStyle(0xffe27a);g.fillRect(0,0,10,3);});
-  T(sc,'flash',18,12,g=>{g.fillStyle(0xffc23d,.9);g.fillEllipse(9,6,18,10);g.fillStyle(0xfff3c4);g.fillEllipse(7,6,8,5);});
+  T(sc,'bullet',16,6,g=>{g.fillStyle(0xffb03a,.18);g.fillRoundedRect(0,0,16,6,3);g.fillStyle(0xffd060,.45);g.fillRoundedRect(2,1.5,14,3,1.5);g.fillStyle(0xfff6d0);g.fillRoundedRect(7,2.2,9,1.6,.8);});
+  T(sc,'flash',24,16,g=>{g.fillStyle(0xff8a24,.35);g.fillEllipse(12,8,24,16);g.fillStyle(0xffc23d,.9);g.fillTriangle(2,8,24,2,24,14);g.fillEllipse(9,8,16,10);g.fillStyle(0xfff3c4);g.fillEllipse(8,8,8,5);});
   T(sc,'grenade',12,12,g=>{g.fillStyle(O);g.fillCircle(6,7,5.5);g.fillStyle(0x4b5a2a);g.fillCircle(6,7,4.5);g.fillStyle(0x9a9a92);g.fillRect(5,0,3,4);g.fillStyle(0xffffff,.25);g.fillCircle(5,6,1.5);});
   T(sc,'missile',24,8,g=>{g.fillStyle(0x555a4a);g.fillTriangle(0,0,7,4,0,8);g.fillStyle(0xd8d8cc);g.fillRect(4,2,15,4);g.fillStyle(0xc23b2e);g.fillTriangle(19,1,24,4,19,7);});
   T(sc,'shell',12,5,g=>{g.fillStyle(0xc9a640);g.fillRect(0,0,9,5);g.fillStyle(0x8a6a20);g.fillTriangle(9,0,12,2.5,9,5);});
@@ -118,8 +136,14 @@ export const BIOMES={
 export function makeBiomeTextures(sc,b){
   if(sc.textures.exists('ground@'+b))return;
   const B=BIOMES[b],O=0x14160f,TAU=6.283;
-  T(sc,'ground@'+b,256,256,g=>{g.fillStyle(B.ground);g.fillRect(0,0,256,256);
-    for(let i=0;i<320;i++){g.fillStyle(B.speck[i%4],.65);const s=2+Math.random()*5;g.fillRect(Math.random()*250,Math.random()*250,s,s*.6);}});
+  T(sc,'ground@'+b,256,256,g=>{g.fillStyle(B.ground);g.fillRect(0,0,256,256);const R=Math.random;
+    // pete mari, moi (se repetă fără margini: fiecare pată se desenează și pe partea opusă)
+    const wrap=(x,y,r,fn)=>{for(const dx of [-256,0,256])for(const dy of [-256,0,256])fn(x+dx,y+dy,r);};
+    for(let i=0;i<14;i++){const c=B.speck[i%4],x=R()*256,y=R()*256,r=18+R()*30;g.fillStyle(c,.22);wrap(x,y,r,(a,b2,rr)=>g.fillCircle(a,b2,rr));}
+    for(let i=0;i<360;i++){g.fillStyle(B.speck[i%4],.6);const s=1.5+R()*4,x=R()*254,y=R()*254;g.fillEllipse(x,y,s,s*.6);}
+    // smocuri (iarbă / tufe mici / creste de nisip sau zăpadă)
+    for(let i=0;i<70;i++){const x=6+R()*244,y=6+R()*244,c=B.speck[(i+1)%4];g.lineStyle(1.2,c,.85);for(let k=0;k<4;k++){const a=-1.9+k*.45+R()*.2;g.lineBetween(x,y,x+Math.cos(a)*(3+R()*3),y+Math.sin(a)*(3+R()*3));}}
+    for(let i=0;i<26;i++){const x=R()*254,y=R()*254;g.fillStyle(0x000000,.12);g.fillCircle(x+.6,y+.6,1.4);g.fillStyle(B.rock[1],.8);g.fillCircle(x,y,1.2);}});
   const leafy=(dark,mid,light,snow,trunk=0x4a3420)=>g=>{g.fillStyle(0x000000,.24);g.fillCircle(46,46,32);g.fillStyle(trunk);g.fillCircle(40,40,6);
     const ring=(r,n,sz,c,ox,oy)=>{g.fillStyle(c);for(let i=0;i<n;i++){const a=i/n*TAU+(r%7);g.fillCircle(40+ox+Math.cos(a)*r,40+oy+Math.sin(a)*r,sz);}};
     ring(24,11,11,dark,2,2);g.fillStyle(dark);g.fillCircle(42,42,24);ring(18,9,10,mid,0,0);g.fillStyle(mid);g.fillCircle(39,39,17);

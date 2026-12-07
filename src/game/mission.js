@@ -3,8 +3,9 @@
 import Phaser from 'phaser';
 import { t } from '../i18n.js';
 import { ui } from '../ui/hud.js';
-import { mkWeapon, clamp, CALLSIGNS, fmt, BOOM } from './config.js';
+import { mkWeapon, clamp, CALLSIGNS, fmt, BOOM, DPR } from './config.js';
 import { Soldier, Vehicle } from './entities.js';
+import { K } from './textures.js';
 
 export const PLANT = 2.5, FUSE = 4;
 export const MBOOM = {
@@ -71,21 +72,21 @@ export const MissionMixin = {
     if (M.has('intel')) {
       const far = this.houses.filter(h => Math.hypot(h.centerX - st.x, h.centerY - st.y) > W * .35);
       const h = (far.length ? far : this.houses).sort((a, c) => Math.hypot(c.centerX - st.x, c.centerY - st.y) - Math.hypot(a.centerX - st.x, a.centerY - st.y))[Math.floor(R() * Math.min(3, far.length || 1))];
-      this.intelBag = { x: h.centerX, y: h.centerY, items: [{ type: 'intel' }], empty: false, opened: false, crate: false, intel: true, spr: this.add.image(h.centerX, h.centerY, 'intel').setDepth(4) };
+      this.intelBag = { x: h.centerX, y: h.centerY, items: [{ type: 'intel' }], empty: false, opened: false, crate: false, intel: true, spr: this.add.image(h.centerX, h.centerY, 'intel').setScale(K).setDepth(4) };
       this.bags.push(this.intelBag); centers.push({ x: h.centerX, y: h.centerY, w: 1.3 });
     }
     if (M.has('sabotage')) {
       const n = M.objs.find(o => o.t === 'sabotage').n, pts = [];
       for (let i = 0; i < n; i++) {
         const p = this.farSpot(W * .3, pts); pts.push(p);
-        const spr = this.physics.add.staticImage(p.x, p.y, 'antenna').setDepth(6); spr.body.setCircle(18, 6, 6); this.solids.push(spr);
+        const spr = this.physics.add.staticImage(p.x, p.y, 'antenna').setScale(K).refreshBody().setDepth(6); spr.body.setCircle(18, 6, 6); this.solids.push(spr);
         this.antennas.push({ x: p.x, y: p.y, hp: 180, alive: true, spr }); centers.push({ x: p.x, y: p.y, w: 1 });
       }
     }
     if (M.has('bomb')) {
       const p = this.farSpot(W * .28, [{ x: this.base.centerX, y: this.base.centerY }]);
       this.secret = { x: p.x, y: p.y, found: false, bomb: true };
-      this.xmark = this.add.image(p.x, p.y, 'xmark').setDepth(3);
+      this.xmark = this.add.image(p.x, p.y, 'xmark').setScale(K).setDepth(3);
       centers.push({ x: this.base.centerX, y: this.base.centerY, w: 1.4 }, { x: p.x, y: p.y, w: .5 });
     }
     if (M.has('turrets')) {
@@ -103,7 +104,7 @@ export const MissionMixin = {
       const v = this.villages.slice().sort((a, c) => Math.hypot(a.x - W / 2, a.y - W / 2) - Math.hypot(c.x - W / 2, c.y - W / 2))[0];
       const p = this.spot(v ? v.x : W / 2, v ? v.y : W / 2, 40);
       this.holdPt = { x: p.x, y: p.y, r: 170 }; M.holdT = 0; M.waveT = 4;
-      this.add.image(p.x, p.y, 'flag').setDepth(8);
+      this.add.image(p.x, p.y, 'flag').setScale(K).setDepth(8);
       this.holdRing = this.add.circle(p.x, p.y, 170).setStrokeStyle(4, 0xff7a1a, .7).setDepth(1.6);
     }
     // eliminare: echipe în sate, în case, în avanpost și la întâmplare
@@ -197,12 +198,12 @@ export const MissionMixin = {
   armCharge(target) {
     const P = this.player, isTank = target === this.enemyTank;
     if (isTank) P.hasBomb = false;
-    const x = target.x + (isTank ? 0 : 14), y = target.y + (isTank ? 0 : 14), c = this.add.image(x, y, 'charge').setDepth(16);
-    const txt = this.add.text(x, y - 26, '', { fontFamily: 'Black Ops One, sans-serif', fontSize: '20px', color: '#ff5a3a', stroke: '#000', strokeThickness: 4 }).setOrigin(.5).setDepth(60);
+    const x = target.x + (isTank ? 0 : 14), y = target.y + (isTank ? 0 : 14), c = this.add.image(x, y, 'charge').setScale(K).setDepth(16);
+    const txt = this.add.text(x, y - 26, '', { fontFamily: 'Black Ops One, sans-serif', fontSize: '20px', color: '#ff5a3a', stroke: '#000', strokeThickness: 4, resolution: DPR * 1.5 }).setOrigin(.5).setDepth(60);
     this.float(P.x, P.y - 30, t('float.runAway'), '#ff9b6b');
     let left = FUSE;
     const tick = () => {
-      txt.setText(String(left)); this.tweens.add({ targets: c, scale: 1.4, duration: 120, yoyo: true });
+      txt.setText(String(left)); this.tweens.add({ targets: c, scale: 1.4 * K, duration: 120, yoyo: true });
       if (left-- <= 0) { txt.destroy(); c.destroy(); this.explode(x, y, MBOOM.charge, P, true); return; }
       this.time.delayedCall(1000, tick);
     };
@@ -232,7 +233,7 @@ export const MissionMixin = {
         if (!T.seen) { T.seen = true; this.noise(T.x, T.y, 600); }
         if (Math.abs(Phaser.Math.Angle.Wrap(a - T.tang)) < .12 && time - T.last > 2800 - M.diff * 400) {
           T.last = time; this.fireRocket(T, T.tang + (Math.random() - .5) * .08, { ...BOOM.shell, dmg: 70 }, P.x, P.y, T);
-          const f = this.add.image(T.x + Math.cos(T.tang) * 50, T.y + Math.sin(T.tang) * 50, 'flash').setRotation(T.tang).setScale(2).setDepth(16); this.time.delayedCall(70, () => f.destroy());
+          const f = this.add.image(T.x + Math.cos(T.tang) * 50, T.y + Math.sin(T.tang) * 50, 'flash').setRotation(T.tang).setScale(2 * K).setDepth(16); this.time.delayedCall(70, () => f.destroy());
         }
       } else { T.seen = false; T.tang += dt * .3; }
     }
