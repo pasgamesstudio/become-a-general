@@ -60,10 +60,10 @@ const DICT = {
 
     'menu.tagline': 'Campaign: missions behind enemy lines, pay for every success, and a headquarters that grows from a plot of land to a full base. Battle Royale: jump from the helicopter and be the last soldier standing. Both take you from Private to General.',
     'menu.chooseMap': 'Choose the map',
-    'tc.move': 'move', 'tc.use': 'use', 'tc.dig': 'dig', 'tc.nade': 'grenade',
+    'tc.move': 'move', 'tc.aim': 'aim · fire', 'tc.use': 'use', 'tc.dig': 'dig', 'tc.nade': 'grenade',
     'tc.reload': 'Reload', 'tc.swap': 'Swap', 'tc.heal': 'Heal',
     'tc.rotate': 'Turn your phone sideways for a better view.',
-    'menu.touchNote': 'On a phone: the stick on the left moves you; touch the map where you want to shoot and the soldier turns and fires while you hold your finger down. Buttons: E use (bags, vehicles, charges, jump), F dig, G grenade at the last spot you touched. Best played sideways.',
+    'menu.touchNote': 'On a phone: the left stick moves you. Push the right stick to aim and fire; it locks onto the nearest enemy in that direction. A quick tap on the right stick fires at the nearest visible enemy. Buttons: E use (bags, vehicles, charges, jump), F dig, G grenade (thrown at the enemy you are aiming at). Best played sideways.',
     'menu.terrain': 'Terrain',
     'biome.random': 'Random', 'biome.summer': 'Summer', 'biome.autumn': 'Autumn', 'biome.winter': 'Winter', 'biome.desert': 'Desert',
     'map.info': 'Map: {biome} · {size} · seed {seed}',
@@ -140,7 +140,7 @@ const DICT = {
     'shop.heliport': 'Heliport', 'shop.heliport.d': 'One more air strike per mission (2 in total).',
     'shop.fitness': 'Physical training', 'shop.fitness.d': '+5 maximum health per level. No limit; each level costs more.',
     'shop.marks': 'Marksmanship training', 'shop.marks.d': '+3% damage per level. No limit; each level costs more.',
-    'tc.tapHint': 'Touch the map to aim and shoot',
+    'tc.tapHint': 'Right stick: push to aim and fire · quick tap = auto-fire',
     'menu.note': 'Every match builds a new map: villages linked by roads (faster), rivers, lakes and rough ground (slower). Stand still in a foxhole to hide: enemies only spot you up close and bullets hurt much less. Keyboard and mouse for now.',
 
     'pause.title': 'Paused', 'pause.text': 'The game is paused. Press Esc or the button below to continue.',
@@ -257,10 +257,10 @@ const DICT = {
 
     'menu.tagline': 'Campanie: misiuni în spatele liniilor inamice, plată pentru fiecare reușită și un cartier general care crește de la un teren gol la o bază întreagă. Battle Royale: sari din elicopter și rămâi ultimul soldat în picioare. Amândouă te duc de la Soldat la General.',
     'menu.chooseMap': 'Alege harta',
-    'tc.move': 'mișcare', 'tc.use': 'folosește', 'tc.dig': 'sapă', 'tc.nade': 'grenadă',
+    'tc.move': 'mișcare', 'tc.aim': 'țintă · foc', 'tc.use': 'folosește', 'tc.dig': 'sapă', 'tc.nade': 'grenadă',
     'tc.reload': 'Reîncarcă', 'tc.swap': 'Armă', 'tc.heal': 'Trusă',
     'tc.rotate': 'Întoarce telefonul pe orizontală pentru o imagine mai bună.',
-    'menu.touchNote': 'Pe telefon: joystick-ul din stânga te mișcă; atinge harta unde vrei să tragi, iar soldatul se întoarce și trage cât ții degetul apăsat. Butoane: E folosește (genți, vehicule, încărcături, săritura), F sapă, G grenadă spre ultimul loc atins. Se joacă cel mai bine cu telefonul pe orizontală.',
+    'menu.touchNote': 'Pe telefon: joystick-ul din stânga te mișcă. Împinge joystick-ul din dreapta ca să țintești și să tragi; se fixează pe cel mai apropiat inamic din direcția aceea. O atingere scurtă pe joystick-ul drept trage spre cel mai apropiat inamic vizibil. Butoane: E folosește (genți, vehicule, încărcături, săritura), F sapă, G grenadă (spre inamicul țintit). Se joacă cel mai bine cu telefonul pe orizontală.',
     'menu.terrain': 'Teren',
     'biome.random': 'Aleatoriu', 'biome.summer': 'Vară', 'biome.autumn': 'Toamnă', 'biome.winter': 'Iarnă', 'biome.desert': 'Deșert',
     'map.info': 'Harta: {biome} · {size} · seed {seed}',
@@ -337,7 +337,7 @@ const DICT = {
     'shop.heliport': 'Heliport', 'shop.heliport.d': 'Încă o lovitură aeriană pe misiune (2 în total).',
     'shop.fitness': 'Antrenament fizic', 'shop.fitness.d': '+5 viață maximă pe nivel. Fără limită; fiecare nivel costă mai mult.',
     'shop.marks': 'Antrenament de tragere', 'shop.marks.d': '+3% daune pe nivel. Fără limită; fiecare nivel costă mai mult.',
-    'tc.tapHint': 'Atinge harta ca să țintești și să tragi',
+    'tc.tapHint': 'Joystick dreapta: împinge ca să tragi · atingere scurtă = foc automat',
     'menu.note': 'Fiecare meci construiește o hartă nouă: sate legate prin drumuri (mai rapide), râuri, lacuri și teren greu (mai încet). Ca să te ascunzi, stai nemișcat în groapă: adversarii te văd doar de foarte aproape, iar gloanțele te rănesc mult mai puțin. Deocamdată pentru tastatură și mouse.',
 
     'pause.title': 'Pauză', 'pause.text': 'Jocul e oprit. Apasă Esc sau butonul de mai jos ca să continui.',

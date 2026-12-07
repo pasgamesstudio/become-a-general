@@ -178,7 +178,10 @@ body.touch .tnote{display:block}
 .stick i{width:44%;aspect-ratio:1;border-radius:50%;background:rgba(216,195,143,.55);border:2px solid rgba(20,22,15,.6);box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .stick span{position:absolute;bottom:-20px;font-size:12px;color:var(--mute);text-shadow:0 1px 2px #000}
 #stickL{left:max(18px,env(safe-area-inset-left))}
-.tacts{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#stickR{right:max(18px,env(safe-area-inset-right))}
+#stickR i{background:radial-gradient(circle at 40% 35%,#ffb070,#e0640e)}
+#stickR.on{border-color:var(--acc);box-shadow:0 0 0 4px rgba(255,122,26,.2),0 8px 24px rgba(0,0,0,.35)}
+.tacts{position:absolute;right:calc(max(18px,env(safe-area-inset-right)) + clamp(120px,22vmin,170px) + 12px);bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .tacts button,.tsmall button{border:2px solid var(--line);background:rgba(12,16,9,.6);color:var(--ink);border-radius:50%;font-weight:700}
 .tacts button{width:62px;height:62px;display:grid;place-items:center;line-height:1;padding:0}
 .tacts b{font-size:18px;color:var(--sand)}.tacts span{font-size:10px;color:var(--mute)}
@@ -202,13 +205,14 @@ body.touch .tr{width:110px}body.touch #mini{width:110px;height:110px}
 body.touch #feed{display:none}
 @media (max-width:700px){body.touch .bc{display:none}body.touch .bl{top:64px;width:170px}body.touch .bl .med{display:none}body.touch #msg{max-width:calc(100% - 150px);left:12px;transform:none;top:118px;text-align:left}}
 @media (orientation:portrait) and (max-width:700px){
+  body.touch .tacts{flex-direction:row;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 14px)}
   body.touch .tsmall{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 82px)}
   body.touch .tsmall button{min-width:0;height:38px;font-size:13px}
   body.touch .rotate{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 140px)}
 }
 body.touch .rotate{animation:fadeaway .8s 7s forwards}
 /* indiciu: atinge harta ca să tragi */
-.tapHint{position:absolute;right:calc(max(18px,env(safe-area-inset-right)) + 80px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);margin:0;max-width:200px;background:var(--panel);border:1px dashed var(--acc);border-radius:6px;padding:6px 10px;font-size:14px;color:var(--ink);text-align:center;animation:fadeaway .8s 9s forwards;pointer-events:none}
+.tapHint{position:absolute;left:50%;transform:translateX(-50%);top:58px;width:max-content;max-width:min(420px,70vw);margin:0;background:var(--panel);border:1px dashed var(--acc);border-radius:6px;padding:6px 10px;font-size:14px;color:var(--ink);text-align:center;animation:fadeaway .8s 9s forwards;pointer-events:none}
 @keyframes fadeaway{to{opacity:0;visibility:hidden}}
 
 /* pagini legale, ștergere cont, bifa de vârstă */
@@ -256,7 +260,7 @@ body.touch .objp{display:none}
 #airBtn{position:absolute;right:16px;bottom:200px;pointer-events:auto;border:2px solid #ff5a3a;background:rgba(40,12,8,.75);color:var(--ink);border-radius:24px;padding:6px 14px;font-weight:700;display:flex;gap:8px;align-items:center;min-height:44px}
 #airBtn b{color:#ff8a6b}#airBtn em{font-style:normal;color:var(--gold)}
 #airBtn.on{background:#ff5a3a;color:#1b1205}
-body.touch #airBtn{right:calc(max(18px,env(safe-area-inset-right)) + 76px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px)}
+body.touch #airBtn{right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 64px)}
 body.touch #airBtn b{display:none}
 .moneyrow b{color:var(--gold)}
 /* cartierul general */

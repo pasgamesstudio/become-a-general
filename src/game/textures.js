@@ -112,6 +112,9 @@ export function makeTextures(sc){
   T(sc,'charge',20,16,g=>{g.fillStyle(O);g.fillRoundedRect(0,0,20,16,3);g.fillStyle(0x8a6a2a);g.fillRoundedRect(1,1,18,14,3);g.fillStyle(0x6a4a1a);g.fillRect(6,1,3,14);g.fillRect(12,1,3,14);g.fillStyle(0xff3b2a);g.fillCircle(16,4,2.2);});
   T(sc,'intel',30,24,g=>{g.fillStyle(0x000000,.3);g.fillRect(4,5,26,19);g.fillStyle(O);g.fillRect(1,2,26,19);g.fillStyle(0xc9a640);g.fillRect(2,3,24,17);g.fillStyle(0xe8d9a0);g.fillRect(5,1,18,4);g.fillStyle(0xc23b2e);g.fillRect(8,9,12,5);});
   T(sc,'flag',40,40,g=>{g.fillStyle(0x000000,.3);g.fillCircle(14,30,7);g.fillStyle(O);g.fillRect(10,4,4,30);g.fillStyle(0xff7a1a);g.fillTriangle(14,5,36,12,14,20);g.fillStyle(0xffffff,.25);g.fillTriangle(14,5,26,9,14,12);});
+  // nor (umbra lui pe hartă) și strălucire pentru lumini
+  T(sc,'cloud',128,128,g=>{for(const [x,y,r] of [[64,64,40],[40,58,28],[88,60,30],[60,40,26],[70,86,26]])for(let k=0;k<6;k++){g.fillStyle(0x0a1408,.07);g.fillCircle(x,y,r*(1-k*.12));}});
+  T(sc,'glow',64,64,g=>{for(let k=0;k<10;k++){g.fillStyle(0xffffff,.1);g.fillCircle(32,32,32*(1-k*.09));}});
   T(sc,'xmark',48,48,g=>{g.lineStyle(10,O,.55);g.lineBetween(8,8,40,40);g.lineBetween(40,8,8,40);g.lineStyle(6,0xd23a2a);g.lineBetween(8,8,40,40);g.lineBetween(40,8,8,40);});
   T(sc,'grass',256,256,g=>{g.fillStyle(0x56763a);g.fillRect(0,0,256,256);const cs=[0x4d6c33,0x5f8141,0x648a45,0x4a6630];
     for(let i=0;i<300;i++){g.fillStyle(cs[i%4],.65);const s=2+Math.random()*5;g.fillRect(Math.random()*250,Math.random()*250,s,s*.6);}});
