@@ -36,6 +36,8 @@ export function initTouch() {
   window.addEventListener('touchstart', () => { if (!touch.active) { touch.active = true; document.body.classList.add('touch'); } }, { passive: true, once: true });
   stick(document.getElementById('stickL'), touch.move);
   stick(document.getElementById('stickR'), touch.aim, () => touch.taps.add('auto'));
+  // pe telefon, arma din mână (jos, pe mijloc) se schimbă cu o atingere
+  document.querySelector('#hud .bc').addEventListener('pointerdown', e => { if (!touch.active) return; e.preventDefault(); touch.taps.add('swap'); });
   document.querySelectorAll('#hud [data-act]').forEach(b => b.addEventListener('pointerdown', e => {
     e.preventDefault(); touch.taps.add(b.dataset.act); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120);
   }));
