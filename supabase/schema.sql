@@ -46,6 +46,24 @@ create table if not exists bag.matches (
   xp_after     integer not null,
   details      jsonb
 );
+-- campania salvează și ea un rând în matches (pentru clasamentul săptămânal)
+alter table bag.matches drop constraint if exists matches_mode_check;
+alter table bag.matches add constraint matches_mode_check check (mode in ('solo', 'multi', 'campaign'));
+
+-- campania: nivelul la care a ajuns jucătorul, banii și ce a cumpărat în cartierul general (items: {"land":1,"fitness":3,...})
+create table if not exists bag.campaign (
+  player_id   uuid primary key references bag.players(id) on delete cascade,
+  level       integer not null default 1 check (level >= 1),
+  money       integer not null default 0 check (money >= 0),
+  items       jsonb not null default '{}'::jsonb,
+  missions    integer not null default 0,
+  last_at     timestamptz,
+  updated_at  timestamptz not null default now()
+);
+alter table bag.campaign enable row level security;
+drop policy if exists campaign_read on bag.campaign;
+create policy campaign_read on bag.campaign for select using (player_id = auth.uid());
+
 create index if not exists matches_player_idx on bag.matches (player_id, played_at desc);
 create index if not exists matches_week_idx   on bag.matches (played_at, player_id);
 
@@ -73,6 +91,15 @@ language sql immutable as $$
   where p_xp >= x
 $$;
 
+-- ---------- filtru de nume: cuvinte jignitoare sau nume care imită echipa (EN/RO, inclusiv 0/1/3/4/5/7 în loc de litere) ----------
+create or replace function bag.name_ok(p_name text) returns boolean
+language sql immutable as $$
+  select not exists (
+    select 1 from unnest(array[translate(lower(coalesce(p_name, '')), '013457@$', 'oieastas'),
+                               translate(lower(coalesce(p_name, '')), '013457@$', 'oleastas')]) v
+    where v ~ '(fuck|shit|bitch|cunt|nigg|fag|whore|slut|dick|pussy|rape|nazi|hitler|porn|pula|pizd|muie|futu|cacat|curv|labagi|coaie|jidan|tigan|admin|moderator|support|official|staff)')
+$$;
+
 -- ---------- jucător: creare automată (invitat) și schimbare nume ----------
 create or replace function bag.ensure_player(p_name text default null)
 returns bag.players
@@ -86,7 +113,7 @@ begin
   select * into v_row from players where id = v_uid;
   if found then return v_row; end if;
 
-  v_name := case when p_name ~ '^[A-Za-z0-9_.-]{3,16}$' then p_name
+  v_name := case when p_name ~ '^[A-Za-z0-9_.-]{3,16}$' and bag.name_ok(p_name) then p_name
                  else 'Soldier-' || (1000 + floor(random() * 9000))::int end;
   for i in 1..20 loop
     begin
@@ -108,6 +135,7 @@ declare v_row players;
 begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
   if p_name is null or p_name !~ '^[A-Za-z0-9_.-]{3,16}$' then raise exception 'bad_name'; end if;
+  if not bag.name_ok(p_name) then raise exception 'name_blocked'; end if;
   begin
     update players set name = p_name, updated_at = now() where id = auth.uid() returning * into v_row;
   exception when unique_violation then
@@ -115,6 +143,23 @@ begin
   end;
   if v_row.id is null then raise exception 'no_player'; end if;
   return v_row;
+end $$;
+
+-- ---------- ștergerea contului (dreptul la ștergere, GDPR) ----------
+-- Șterge profilul și meciurile (on delete cascade), apoi contul de login și emailul din auth.users.
+create or replace function bag.delete_my_account()
+returns text
+language plpgsql security definer set search_path = bag, pg_temp as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_authenticated'; end if;
+  delete from bag.players where id = v_uid;
+  begin
+    delete from auth.users where id = v_uid;
+    return 'deleted';
+  exception when insufficient_privilege then
+    return 'profile_deleted';   -- profilul e șters; contul de login se poate șterge manual din Authentication → Users
+  end;
 end $$;
 
 -- ---------- meci: calculul XP pe server ----------
@@ -147,7 +192,7 @@ begin
   if v_uid is null then raise exception 'not_authenticated'; end if;
   select * into v_p from players where id = v_uid for update;
   if not found then raise exception 'no_player'; end if;
-  if exists (select 1 from matches where player_id = v_uid and played_at > now() - interval '45 seconds') then
+  if exists (select 1 from matches where player_id = v_uid and mode <> 'campaign' and played_at > now() - interval '45 seconds') then
     raise exception 'too_fast';
   end if;
 
@@ -229,6 +274,109 @@ language sql stable security definer set search_path = bag, pg_temp as $$
   select r.pos, r.value from bag_ranking(p_kind) r where r.player_id = auth.uid()
 $$;
 
+-- ---------- campanie ----------
+-- Aceleași reguli ca în src/campaign.js (recompense, XP, magazin). Banii și XP-ul se calculează aici, nu în browser.
+create or replace function bag.camp_reward(p_level int)
+returns int language sql immutable as $$ select 200 + 150 * greatest(p_level, 1) $$;
+
+create or replace function bag.camp_catalog()
+returns table (id text, cost int, req text[], rep boolean)
+language sql immutable as $$
+  values ('land', 300, '{}'::text[], false), ('jeep', 800, '{land}', false), ('barracks', 1500, '{jeep}', false),
+         ('radio', 1200, '{barracks}', false), ('infirmary', 1600, '{barracks}', false), ('armory', 2200, '{barracks}', false),
+         ('mg', 2800, '{armory}', false), ('range', 3000, '{armory}', false), ('air', 3500, '{radio}', false),
+         ('bunker', 4500, '{infirmary}', false), ('depot', 5000, '{range}', false), ('heliport', 7000, '{air}', false),
+         ('fitness', 2000, '{bunker}', true), ('marks', 2500, '{range}', true)
+$$;
+
+create or replace function bag.camp_row()
+returns bag.campaign
+language plpgsql security definer set search_path = bag, pg_temp as $$
+declare v_uid uuid := auth.uid(); v_c campaign;
+begin
+  if v_uid is null then raise exception 'not_authenticated'; end if;
+  if not exists (select 1 from players where id = v_uid) then raise exception 'no_player'; end if;
+  insert into campaign (player_id) values (v_uid) on conflict (player_id) do nothing;
+  select * into v_c from campaign where player_id = v_uid for update;
+  return v_c;
+end $$;
+
+create or replace function bag.get_campaign()
+returns jsonb
+language plpgsql security definer set search_path = bag, pg_temp as $$
+declare v_c campaign;
+begin
+  v_c := camp_row();
+  return jsonb_build_object('level', v_c.level, 'money', v_c.money, 'items', v_c.items);
+end $$;
+
+-- p: {level, win, kills, secs}. Câștig: doar nivelul curent, minim 25 s de joc; între două misiuni minim 30 s.
+create or replace function bag.complete_mission(p jsonb)
+returns jsonb
+language plpgsql security definer set search_path = bag, pg_temp as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_c      campaign;
+  v_p      players;
+  v_level  int := coalesce((p->>'level')::int, 0);
+  v_win    boolean := coalesce((p->>'win')::boolean, false);
+  v_kills  int := least(greatest(coalesce((p->>'kills')::int, 0), 0), 40);
+  v_secs   int := greatest(coalesce((p->>'secs')::int, 0), 0);
+  v_gain   int;
+  v_money  int := 0;
+  v_before int;
+begin
+  v_c := camp_row();
+  if v_c.last_at is not null and v_c.last_at > now() - interval '30 seconds' then raise exception 'too_fast'; end if;
+  if v_win and v_secs < 25 then raise exception 'too_fast'; end if;
+  if v_level < 1 or v_level > v_c.level or (v_win and v_level <> v_c.level) then raise exception 'wrong_level'; end if;
+
+  v_gain := case when v_win then least(1000, 150 + 25 * v_level + 25 * v_kills) else least(300, 20 + 15 * v_kills) end;
+  if v_win then v_money := camp_reward(v_level); end if;
+
+  update campaign
+     set level = level + (case when v_win then 1 else 0 end), money = money + v_money, missions = missions + 1, last_at = now(), updated_at = now()
+   where player_id = v_uid
+  returning * into v_c;
+
+  select * into v_p from players where id = v_uid for update;
+  v_before := v_p.xp;
+  update players set xp = xp + v_gain, matches = matches + 1, kills = kills + v_kills, updated_at = now()
+   where id = v_uid returning * into v_p;
+
+  insert into matches (player_id, mode, map_size, win, placement, total, kills, survived_sec, quit, gain, penalty, xp_before, xp_after, details)
+  values (v_uid, 'campaign', null, v_win, v_level, v_level, v_kills, least(v_secs, 7200), false, v_gain, 0, v_before, v_p.xp,
+          jsonb_build_object('level', v_level, 'money', v_money));
+
+  return jsonb_build_object('gain', v_gain, 'money', v_money, 'xp_before', v_before, 'xp_after', v_p.xp, 'player', to_jsonb(v_p),
+                            'campaign', jsonb_build_object('level', v_c.level, 'money', v_c.money, 'items', v_c.items));
+end $$;
+
+-- cumpără un obiect din cartierul general; prețul obiectelor repetabile crește de 1,5 ori la fiecare nivel
+create or replace function bag.buy_item(p_item text)
+returns jsonb
+language plpgsql security definer set search_path = bag, pg_temp as $$
+declare
+  v_c     campaign;
+  v_cat   record;
+  v_have  int;
+  v_price int;
+begin
+  v_c := camp_row();
+  select * into v_cat from camp_catalog() c where c.id = p_item;
+  if not found then raise exception 'unknown_item'; end if;
+  v_have := coalesce((v_c.items->>p_item)::int, 0);
+  if not v_cat.rep and v_have > 0 then raise exception 'already_owned'; end if;
+  if exists (select 1 from unnest(v_cat.req) r where coalesce((v_c.items->>r)::int, 0) < 1) then raise exception 'locked'; end if;
+  v_price := case when v_cat.rep then round(v_cat.cost * power(1.5, v_have))::int else v_cat.cost end;
+  if v_c.money < v_price then raise exception 'no_money'; end if;
+  update campaign
+     set money = money - v_price, items = jsonb_set(items, array[p_item], to_jsonb(v_have + 1)), updated_at = now()
+   where player_id = v_c.player_id
+  returning * into v_c;
+  return jsonb_build_object('level', v_c.level, 'money', v_c.money, 'items', v_c.items);
+end $$;
+
 -- ---------- drepturi ----------
 revoke all on function bag.ensure_player(text)            from public, anon;
 revoke all on function bag.set_player_name(text)          from public, anon;
@@ -237,6 +385,18 @@ revoke all on function bag.get_my_position(text)          from public, anon;
 revoke all on function bag.bag_ranking(text)              from public, anon, authenticated;
 revoke all on function bag.get_leaderboard(text, int)     from public;
 
+revoke all on function bag.camp_row()                    from public, anon, authenticated;
+revoke all on function bag.camp_catalog()                from public, anon, authenticated;
+revoke all on function bag.camp_reward(int)              from public, anon, authenticated;
+revoke all on function bag.get_campaign()                from public, anon;
+revoke all on function bag.complete_mission(jsonb)       from public, anon;
+revoke all on function bag.buy_item(text)                from public, anon;
+grant execute on function bag.get_campaign()             to authenticated;
+grant execute on function bag.complete_mission(jsonb)    to authenticated;
+grant execute on function bag.buy_item(text)             to authenticated;
+
+revoke all on function bag.delete_my_account()           from public, anon;
+grant execute on function bag.delete_my_account()         to authenticated;
 grant execute on function bag.ensure_player(text)         to authenticated;
 grant execute on function bag.set_player_name(text)       to authenticated;
 grant execute on function bag.submit_match(jsonb)         to authenticated;
