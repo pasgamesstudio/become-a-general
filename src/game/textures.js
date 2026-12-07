@@ -53,6 +53,14 @@ export function makeTextures(sc){
   T(sc,'shovel',28,10,g=>{g.fillStyle(0x8a5a2b);g.fillRect(0,4,18,3);g.fillStyle(0x5c3b1a);g.fillRect(0,3,4,5);g.fillStyle(O);g.fillRoundedRect(16,0,12,10,3);g.fillStyle(0xa6acab);g.fillRoundedRect(17,1,10,8,3);});
   T(sc,'hole',48,48,g=>{g.fillStyle(0x6b5232);g.fillEllipse(24,24,46,42);[[6,14],[40,12],[44,32],[8,36],[24,4],[26,45]].forEach(([x,y])=>g.fillCircle(x,y,4));g.fillStyle(0x4a3820);g.fillEllipse(24,24,34,30);g.fillStyle(0x1e160c);g.fillEllipse(24,25,26,22);});
   T(sc,'scorch',80,80,g=>{for(let i=0;i<9;i++){g.fillStyle(0x16120c,.18);g.fillCircle(40+(Math.random()-.5)*22,40+(Math.random()-.5)*22,16+Math.random()*16);}});
+  T(sc,'chuteBot',64,64,g=>{for(let i=0;i<8;i++){g.fillStyle(i%2?0x8a7f5a:0x5a6a3a);g.slice(32,32,30,i*Math.PI/4,(i+1)*Math.PI/4,false);g.fillPath();}
+    g.lineStyle(2,0x2a2f1c,.6);g.strokeCircle(32,32,30);g.fillStyle(0x2a2f1c,.5);g.fillCircle(32,32,4);});
+  // ladă militară (lansator de rachete): închisă / deschisă
+  const crate=open=>g=>{g.fillStyle(0x000000,.3);g.fillRect(4,5,34,26);g.fillStyle(O);g.fillRect(1,2,34,26);g.fillStyle(0x4f5a2e);g.fillRect(2,3,32,24);
+    g.fillStyle(0x3d4724);g.fillRect(2,3,32,3);g.fillRect(2,24,32,3);g.fillRect(9,3,3,24);g.fillRect(24,3,3,24);
+    if(open){g.fillStyle(0x1a1d12);g.fillRect(5,7,26,16);g.fillStyle(0x6a6d64);g.fillRect(8,13,20,4);}
+    else{g.fillStyle(0xe8d27a);g.fillRect(13,11,10,2);g.fillRect(13,15,10,2);g.fillTriangle(23,10,27,14,23,18);}};
+  T(sc,'crate',38,32,crate(false));T(sc,'crateOpen',38,32,crate(true));
   T(sc,'heli',120,60,g=>{g.fillStyle(0x3a4426);g.fillRect(4,27,46,6);g.fillRect(2,19,7,22);g.fillStyle(0x2c331d);g.fillRect(44,9,44,3);g.fillRect(44,48,44,3);
     g.fillStyle(0x4a5730);g.fillEllipse(70,30,64,32);g.fillStyle(0x5d6b3c);g.fillEllipse(62,25,32,10);g.fillStyle(0x9fd0e6);g.fillEllipse(93,30,22,20);g.fillStyle(0xffffff,.35);g.fillEllipse(96,26,8,6);});
   T(sc,'rotor',140,140,g=>{g.fillStyle(0x111111,.5);g.fillRect(0,67,140,6);g.fillRect(67,0,6,140);g.fillStyle(0x1d1d1d);g.fillCircle(70,70,6);});

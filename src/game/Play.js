@@ -141,6 +141,8 @@ export class Play extends Phaser.Scene{
     for(let i=0,k=W*W/140000|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,30))continue;const r=this.physics.add.staticImage(x,y,'rock@'+b).setDepth(5);r.body.setCircle(14,6,2);this.solids.push(r);}
     for(let i=0,k=W*W/90000*B.bushes|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20))this.add.image(x,y,'bush@'+b).setDepth(19).setAlpha(.92).setRotation(R()*6.283);}
     for(let i=0,k=W*W/380000|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20))this.addBag(x,y,genLoot(R));}
+    // lăzi militare cu lansator de rachete (2 rachete), împrăștiate pe hartă
+    for(let i=0,k={mica:3,medie:5,mare:8}[this.sizeKey],tries=0;i<k&&tries<400;tries++){const x=rnd(),y=rnd();if(!free(x,y,40)||this.nearBase(x,y))continue;const it=[{type:'weapon',id:'javelin',ammo:2}];if(R()<.4)it.push({type:'grenade',n:1});this.addBag(x,y,it,'crate');i++;}
     // locul secret unde e îngropat Javelin + 3 genți din case care conțin harta
     for(let i=0;i<300&&!this.secret;i++){const x=W*.15+R()*W*.7,y=W*.15+R()*W*.7;if(free(x,y,80)&&!this.solids.some(o=>Math.hypot(o.x-x,o.y-y)<50))this.secret={x,y,found:false};}
     if(!this.secret)this.secret={x:W*.3,y:W*.3,found:false};
@@ -200,10 +202,11 @@ export class Play extends Phaser.Scene{
     this.tank=new Tank(this,cx,cy);
   }
   addWall(x,y,w,h,color,fence){if(w<4||h<4)return;const o=this.add.rectangle(x+w/2,y+h/2,w,h,color).setStrokeStyle(2,0x24221d).setDepth(6);this.physics.add.existing(o,true);if(fence){this.fences.push(o);return;}this.solids.push(o);this.wallRects.push(new Phaser.Geom.Rectangle(x,y,w,h));}
-  addBag(x,y,items,drop){this.bags.push({x,y,items,empty:false,spr:this.add.image(x,y,drop?'dropBag':'bag').setDepth(4)});}
+  /* kind: true = geanta lăsată de un soldat mort, 'crate' = ladă militară cu lansator de rachete, altfel geantă obișnuită */
+  addBag(x,y,items,drop){const crate=drop==='crate';this.bags.push({x,y,items,empty:false,opened:false,crate,spr:this.add.image(x,y,crate?'crate':drop?'dropBag':'bag').setDepth(4)});}
   nearestBag(x,y,max,bot){let best=null,bd=max;for(const b of this.bags){if(b.empty||(bot&&bot.ai.seen.has(b)))continue;const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b;}}return best;}
   openBag(s,b){const res=s.take(b.items);b.items=res.left;if(!s.isPlayer)s.ai.seen.add(b);
-    if(b.items.length)b.spr.setTexture('bagOpen');else{b.spr.setTexture('bagEmpty').setAlpha(.55);b.empty=true;}
+    b.opened=true;if(b.items.length)b.spr.setTexture(b.crate?'crateOpen':'bagOpen');else{b.spr.setTexture(b.crate?'crateOpen':'bagEmpty').setAlpha(.55);b.empty=true;}
     if(s.isPlayer){res.labels.forEach((l,i)=>this.float(s.x,s.y-26-i*18,l,'#ffe08a'));if(!res.labels.length)this.float(s.x,s.y-26,t('float.nothing'),'#ddd');}}
   randomInZone(x,y){const z=this.zone,W=this.W;
     for(let i=0;i<8;i++){const a=Math.random()*6.283,d=200+Math.random()*500,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(px>60&&py>60&&px<W-60&&py<W-60&&!this.nearBase(px,py)&&Math.hypot(px-z.cx,py-z.cy)<z.r*.85)return{x:px,y:py};}
@@ -325,7 +328,8 @@ export class Play extends Phaser.Scene{
     if(JD(k.F)||tap('dig')){if(onHole)this.float(P.x,P.y-26,t('float.inHole'),'#ddd');else if(P.wet)this.float(P.x,P.y-26,t('float.noDigWater'),'#ddd');else{P.dig={t:0,x:P.x,y:P.y};P.hidden=false;}}
     const T=this.tank;this.nearTank=T.alive&&!T.driver&&Math.hypot(T.x-P.x,T.y-P.y)<75;
     this.nearBag=this.nearTank?null:this.nearestBag(P.x,P.y,46);
-    if(JD(k.E)||tap('use')){if(this.nearTank)this.enterTank(P);else if(this.nearBag)this.openBag(P,this.nearBag);}
+    this.tankLocked=this.turrets.some(q=>q.alive);
+    if(JD(k.E)||tap('use')){if(this.nearTank){if(this.tankLocked)this.float(P.x,P.y-26,t('float.tankLocked'),'#ff9b6b');else this.enterTank(P);}else if(this.nearBag)this.openBag(P,this.nearBag);}
     touch.taps.clear();
   }
   drawDig(time){const g=this.digG,P=this.player;g.clear();

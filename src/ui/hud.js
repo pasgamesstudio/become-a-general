@@ -24,7 +24,7 @@ export const ui = {
     let m = '', warn = false;
     if (!P.alive) m = '';
     else if (P.state === 'heli') m = t('msg.heli');
-    else if (P.state === 'air') m = t('msg.air', { s: Math.ceil(AIR - P.airT) });
+    else if (P.state === 'air') m = P.airBlocked ? t('msg.noLandBase') : t('msg.air', { s: Math.ceil(AIR - P.airT) });
     else if (Math.hypot(P.x - z.cx, P.y - z.cy) > z.r) { m = t('msg.outZone'); warn = true; }
     else if (sc.turretOnPlayer) { m = t('msg.turrets'); warn = true; }
     else if (P.vehicle) m = P.wet && !sc.ice ? t('msg.waterTank') : t('msg.tank', { hp: Math.ceil(T.hp), max: T.max });
@@ -40,10 +40,10 @@ export const ui = {
     $('jump').hidden = P.state !== 'heli';
     const b = sc.nearBag, pr = $('prompt'), onFoot = P.alive && P.state === 'ground' && !P.vehicle;
     if (onFoot && !P.dig && P.hasMap && !S.found && Math.hypot(P.x - S.x, P.y - S.y) < 50) { pr.hidden = false; pr.textContent = t('prompt.dig'); }
-    else if (onFoot && sc.nearTank) { pr.hidden = false; pr.textContent = t('prompt.tank'); }
+    else if (onFoot && sc.nearTank) { pr.hidden = false; pr.textContent = t(sc.tankLocked ? 'prompt.tankLocked' : 'prompt.tank'); }
     else if (onFoot && !P.dig && b && !b.empty) {
       const w = b.items.find(i => i.type === 'weapon'); pr.hidden = false;
-      pr.textContent = b.spr.texture.key === 'bagOpen' && w ? t('prompt.swap', { w: weaponName(w.id) }) : t('prompt.bag');
+      pr.textContent = b.opened && w ? t('prompt.swap', { w: weaponName(w.id) }) : t(b.crate ? 'prompt.crate' : 'prompt.bag');
     } else pr.hidden = true;
   },
   mini(sc){

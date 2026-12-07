@@ -3,7 +3,7 @@
 export const LEGAL = {
   owner: 'stefanp',
   project: 'PASGames Studios',
-  email: 'pasgamesstudio@proton.me',                 // ex. 'pasgames.contact@gmail.com'
+  email: '',                 // ex. 'pasgames.contact@gmail.com'
   updated: '2026-12-07',
   authority: { ro: 'Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro', en: 'the Romanian data protection authority (ANSPDCP), www.dataprotection.ro' }
 };

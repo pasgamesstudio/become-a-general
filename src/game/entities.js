@@ -38,7 +38,7 @@ export class Soldier{
     this.sprite=sc.physics.add.image(0,0,isPlayer?'player':'bot').setDepth(isPlayer?11:10);
     this.sprite.soldier=this;this.sprite.body.setCircle(13,7,7);this.sprite.setScale(SS);this.sprite.setCollideWorldBounds(true);
     this.sprite.disableBody(true,true);
-    this.chute=sc.add.image(0,0,'chute').setDepth(30).setVisible(false);
+    this.chute=sc.add.image(0,0,isPlayer?'chute':'chuteBot').setDepth(isPlayer?31:30).setVisible(false);
     this.legs=sc.add.image(0,0,'legsIdle').setDepth((isPlayer?11:10)-.5).setScale(SS).setVisible(false);this.legT=0;
     if(!isPlayer)this.ai={t:0,goal:null,goalT:0,enemy:null,strafe:1,aimErr:0,fireAt:0,nadeAt:0,detourT:0,detour:0,stuck:0,px:0,py:0,seen:new Set(),jumpT:.1+Math.random()*.7};
     sc.soldiers.push(this);
@@ -53,7 +53,10 @@ export class Soldier{
     if(!this.alive)return;
     if(this.state==='air'){
       if(!this.isPlayer){const t=this.airTarget,dx=t.x-this.x,dy=t.y-this.y,d=Math.hypot(dx,dy)||1,sp=Math.min(150,d/Math.max(.2,AIR-this.airT));this.vx=dx/d*sp;this.vy=dy/d*sp;}
-      this.airT+=dt;const W=this.sc.W,x=clamp(this.x+this.vx*dt,40,W-40),y=clamp(this.y+this.vy*dt,40,W-40),k=Math.min(1,this.airT/AIR);
+      this.airT+=dt;const W=this.sc.W,k=Math.min(1,this.airT/AIR);let x=clamp(this.x+this.vx*dt,40,W-40),y=clamp(this.y+this.vy*dt,40,W-40);
+      // baza neutră e zonă interzisă la aterizare: parașuta e împinsă în afara gardului
+      const B=this.sc.base,m=60;this.airBlocked=false;
+      if(B&&x>B.x-m&&x<B.right+m&&y>B.y-m&&y<B.bottom+m){const d=[x-(B.x-m),(B.right+m)-x,y-(B.y-m),(B.bottom+m)-y],i=d.indexOf(Math.min(...d));if(i===0)x=B.x-m;else if(i===1)x=B.right+m;else if(i===2)y=B.y-m;else y=B.bottom+m;this.airBlocked=true;}
       this.sprite.setPosition(x,y).setScale(SS*(1.6-.6*k));this.chute.setPosition(x,y-4).setScale(1.3-.45*k).setRotation(this.airT*.4);
       if(k>=1)this.land(time);return;}
     if(this.state!=='ground')return;
