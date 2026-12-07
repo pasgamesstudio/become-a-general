@@ -78,6 +78,22 @@ export function makeTextures(sc){
   T(sc,'turretBase',44,44,g=>{g.fillStyle(0x000000,.3);g.fillCircle(25,25,20);oct(g,21,O);oct(g,19,0x7a7970);oct(g,14,0x5f5e57);g.fillStyle(0xd8b03a);g.fillRect(20,2,4,4);g.fillRect(20,38,4,4);});
   T(sc,'turretWreck',44,44,g=>{g.fillStyle(0x16120c,.4);g.fillCircle(22,22,22);oct(g,21,O);oct(g,19,0x34342f);oct(g,14,0x24241f);});
   T(sc,'turretGun',48,20,g=>{g.fillStyle(O);g.fillRect(22,3,26,6);g.fillRect(22,11,26,6);g.fillStyle(0x3a3d36);g.fillRect(23,4,24,4);g.fillRect(23,12,24,4);g.fillStyle(O);g.fillCircle(16,10,10);g.fillStyle(0x56594f);g.fillCircle(16,10,8.5);g.fillStyle(0xd23a2a);g.fillCircle(13,10,2.6);});
+  // campanie: comandant inamic, jeep, antenă radio, încărcătură explozivă, documente, steag
+  T(sc,'officer',40,40,man(0x3a3f45,0x24282c,0x7a1c1c,0xd8b03a,0xd9a77c));
+  const jeep=(body,dark,glass,wreck)=>g=>{g.fillStyle(0x000000,.3);g.fillRoundedRect(4,5,50,30,6);
+    g.fillStyle(0x161712);for(const [x,y] of [[8,0],[38,0],[8,28],[38,28]])g.fillRoundedRect(x,y,11,6,2);
+    g.fillStyle(O);g.fillRoundedRect(1,3,52,28,6);g.fillStyle(body);g.fillRoundedRect(2,4,50,26,5);
+    g.fillStyle(dark);g.fillRect(40,6,10,22);g.fillStyle(glass);g.fillRect(31,7,5,20);g.fillStyle(dark);g.fillRect(6,8,20,18);
+    if(!wreck){g.fillStyle(0xfff2b0);g.fillRect(49,7,3,4);g.fillRect(49,23,3,4);g.fillStyle(0xffffff,.18);g.fillRect(8,9,16,4);}};
+  T(sc,'jeep',54,34,jeep(0x6b7a3a,0x4d5a26,0x9fd0e6));T(sc,'jeepWreck',54,34,jeep(0x2f302b,0x1f201c,0x3a3b35,true));
+  T(sc,'jeepGun',40,14,g=>{g.fillStyle(O);g.fillRect(12,5,28,4);g.fillStyle(0x3a3d36);g.fillRect(13,6,26,2);g.fillStyle(O);g.fillCircle(10,7,7);g.fillStyle(0x4d5a26);g.fillCircle(10,7,5.5);});
+  T(sc,'antenna',48,48,g=>{g.fillStyle(0x000000,.3);g.fillCircle(26,26,20);g.lineStyle(3,O);g.strokeCircle(24,24,19);g.lineStyle(2,0x8a8d84);g.strokeCircle(24,24,19);
+    g.lineStyle(4,O);g.lineBetween(6,24,42,24);g.lineBetween(24,6,24,42);g.lineStyle(2,0xb5b8ae);g.lineBetween(6,24,42,24);g.lineBetween(24,6,24,42);
+    g.fillStyle(O);g.fillCircle(24,24,8);g.fillStyle(0x5f6258);g.fillCircle(24,24,6.5);g.fillStyle(0xe0412f);g.fillCircle(24,24,3);});
+  T(sc,'antennaWreck',48,48,g=>{g.fillStyle(0x16120c,.45);g.fillCircle(24,24,22);g.lineStyle(3,0x2a2a26);g.lineBetween(8,30,38,18);g.lineBetween(20,8,28,40);g.fillStyle(0x1e1e1a);g.fillCircle(24,24,7);});
+  T(sc,'charge',20,16,g=>{g.fillStyle(O);g.fillRoundedRect(0,0,20,16,3);g.fillStyle(0x8a6a2a);g.fillRoundedRect(1,1,18,14,3);g.fillStyle(0x6a4a1a);g.fillRect(6,1,3,14);g.fillRect(12,1,3,14);g.fillStyle(0xff3b2a);g.fillCircle(16,4,2.2);});
+  T(sc,'intel',30,24,g=>{g.fillStyle(0x000000,.3);g.fillRect(4,5,26,19);g.fillStyle(O);g.fillRect(1,2,26,19);g.fillStyle(0xc9a640);g.fillRect(2,3,24,17);g.fillStyle(0xe8d9a0);g.fillRect(5,1,18,4);g.fillStyle(0xc23b2e);g.fillRect(8,9,12,5);});
+  T(sc,'flag',40,40,g=>{g.fillStyle(0x000000,.3);g.fillCircle(14,30,7);g.fillStyle(O);g.fillRect(10,4,4,30);g.fillStyle(0xff7a1a);g.fillTriangle(14,5,36,12,14,20);g.fillStyle(0xffffff,.25);g.fillTriangle(14,5,26,9,14,12);});
   T(sc,'xmark',48,48,g=>{g.lineStyle(10,O,.55);g.lineBetween(8,8,40,40);g.lineBetween(40,8,8,40);g.lineStyle(6,0xd23a2a);g.lineBetween(8,8,40,40);g.lineBetween(40,8,8,40);});
   T(sc,'grass',256,256,g=>{g.fillStyle(0x56763a);g.fillRect(0,0,256,256);const cs=[0x4d6c33,0x5f8141,0x648a45,0x4a6630];
     for(let i=0;i<300;i++){g.fillStyle(cs[i%4],.65);const s=2+Math.random()*5;g.fillRect(Math.random()*250,Math.random()*250,s,s*.6);}});

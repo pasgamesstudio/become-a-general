@@ -3,9 +3,10 @@
      Jucătorul primește automat un cont de invitat (login anonim) și îl poate păstra adăugând un email.
    - Mod „local”: fără server, totul stă în localStorage, iar clasamentul te arată doar pe tine. */
 import { computeXP, applyXP, rankIndex } from './progression.js';
+import { reward, campXP, price, itemState, ITEM } from './campaign.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const LS = 'bag.profile';
+const LS = 'bag.profile', LSC = 'bag.campaign';
 const SCHEMA = import.meta.env.VITE_SUPABASE_SCHEMA || 'bag';
 let mode = 'local', sb = null, user = null, profile = null;
 const listeners = new Set();
@@ -122,7 +123,8 @@ export async function loginWithEmail(email) {
 /* ștergerea contului: profil, meciuri, email și contul de login; după aceea jocul pornește cu un cont nou de invitat */
 export async function deleteAccount() {
   if (mode === 'local') {
-    try { localStorage.removeItem(LS); } catch (e) { /* nimic de șters */ }
+    try { localStorage.removeItem(LS); localStorage.removeItem(LSC); } catch (e) { /* nimic de șters */ }
+    camp = newCamp();
     profile = { id: uid(), name: guestName(), xp: 0, matches: 0, wins: 0, kills: 0, history: [] };
     saveLocal(profile); emit(); return { ok: true };
   }
@@ -140,3 +142,50 @@ export async function signOut() {
 }
 
 function mondayUTC() { const d = new Date(), day = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day); }
+
+/* ---------- campania: nivel, bani, ce ai cumpărat ----------
+   online: totul se calculează pe server (bag.complete_mission, bag.buy_item); local: în localStorage */
+let camp = null;
+const newCamp = () => ({ level: 1, money: 0, items: {} });
+const loadCampLocal = () => { try { return JSON.parse(localStorage.getItem(LSC)) || newCamp(); } catch (e) { return newCamp(); } };
+const saveCampLocal = c => { try { localStorage.setItem(LSC, JSON.stringify(c)); } catch (e) { /* fără stocare */ } };
+const fromCamp = r => ({ level: r.level, money: r.money, items: r.items || {} });
+export const getCampaign = () => camp;
+
+export async function loadCampaign() {
+  if (mode === 'local') { camp = loadCampLocal(); return camp; }
+  const { data, error } = await sb.rpc('get_campaign');
+  if (error) { console.warn('get_campaign', error); camp = camp || newCamp(); camp.error = true; return camp; }
+  camp = fromCamp(data); return camp;
+}
+
+/* s = rezumatul misiunii (mode: 'campaign', level, win, kills, secs) */
+export async function submitMission(s) {
+  const before = profile.xp, mBefore = camp.money, calc = campXP(s.win, s.level, s.kills), money = s.win ? reward(s.level) : 0;
+  if (mode === 'local') {
+    if (s.win && s.level === camp.level) { camp.level++; camp.money += money; }
+    saveCampLocal(camp);
+    const after = before + calc.gain;
+    Object.assign(profile, { xp: after, matches: profile.matches + 1, kills: profile.kills + Math.min(s.kills, 40) });
+    profile.history = [...(profile.history || []), { at: Date.now(), d: after - before }].slice(-300);
+    saveLocal(profile); emit();
+    return { before, after, calc, money: camp.money - mBefore, camp, mode };
+  }
+  const { data, error } = await sb.rpc('complete_mission', { p: { level: s.level, win: s.win, kills: s.kills, secs: Math.round(s.secs) } });
+  if (error) { console.warn('complete_mission', error); return { before, after: before, calc, money: 0, camp, mode, error: true, code: /too_fast/.test(error.message) ? 'fast' : /wrong_level/.test(error.message) ? 'level' : 'bad' }; }
+  profile = fromRow(data.player); camp = fromCamp(data.campaign); emit();
+  return { before: data.xp_before, after: data.xp_after, calc: { ...calc, gain: data.gain }, money: data.money, camp, mode };
+}
+
+/* rezultat: { ok } sau { code: owned | locked | money | bad } */
+export async function buyItem(id) {
+  if (!ITEM[id]) return { code: 'bad' };
+  if (mode === 'local') {
+    const st = itemState(camp, id); if (st !== 'ok') return { code: st };
+    camp.money -= price(camp.items, id); camp.items[id] = (camp.items[id] | 0) + 1; saveCampLocal(camp);
+    return { ok: true, camp };
+  }
+  const { data, error } = await sb.rpc('buy_item', { p_item: id });
+  if (error) { console.warn('buy_item', error); const m = error.message || ''; return { code: /already_owned/.test(m) ? 'owned' : /locked/.test(m) ? 'locked' : /no_money/.test(m) ? 'money' : 'bad' }; }
+  camp = fromCamp(data); return { ok: true, camp };
+}

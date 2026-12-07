@@ -178,11 +178,9 @@ body.touch .tnote{display:block}
 .stick i{width:44%;aspect-ratio:1;border-radius:50%;background:rgba(216,195,143,.55);border:2px solid rgba(20,22,15,.6);box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .stick span{position:absolute;bottom:-20px;font-size:12px;color:var(--mute);text-shadow:0 1px 2px #000}
 #stickL{left:max(18px,env(safe-area-inset-left))}
-#stickR{right:max(18px,env(safe-area-inset-right))}
-#stickR i{background:rgba(255,122,26,.6)}
-.tacts{position:absolute;right:calc(max(18px,env(safe-area-inset-right)) + clamp(120px,22vmin,170px) + 12px);bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.tacts{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .tacts button,.tsmall button{border:2px solid var(--line);background:rgba(12,16,9,.6);color:var(--ink);border-radius:50%;font-weight:700}
-.tacts button{width:56px;height:56px;display:grid;place-items:center;line-height:1;padding:0}
+.tacts button{width:62px;height:62px;display:grid;place-items:center;line-height:1;padding:0}
 .tacts b{font-size:18px;color:var(--sand)}.tacts span{font-size:10px;color:var(--mute)}
 .tsmall{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 14px);display:flex;gap:8px;pointer-events:auto}
 .tsmall button{border-radius:20px;min-width:62px;height:40px;font-size:14px;padding:0 10px}
@@ -204,12 +202,13 @@ body.touch .tr{width:110px}body.touch #mini{width:110px;height:110px}
 body.touch #feed{display:none}
 @media (max-width:700px){body.touch .bc{display:none}body.touch .bl{top:64px;width:170px}body.touch .bl .med{display:none}body.touch #msg{max-width:calc(100% - 150px);left:12px;transform:none;top:118px;text-align:left}}
 @media (orientation:portrait) and (max-width:700px){
-  body.touch .tacts{flex-direction:row;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 14px)}
   body.touch .tsmall{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 82px)}
   body.touch .tsmall button{min-width:0;height:38px;font-size:13px}
   body.touch .rotate{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(120px,22vmin,170px) + 140px)}
 }
 body.touch .rotate{animation:fadeaway .8s 7s forwards}
+/* indiciu: atinge harta ca să tragi */
+.tapHint{position:absolute;right:calc(max(18px,env(safe-area-inset-right)) + 80px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);margin:0;max-width:200px;background:var(--panel);border:1px dashed var(--acc);border-radius:6px;padding:6px 10px;font-size:14px;color:var(--ink);text-align:center;animation:fadeaway .8s 9s forwards;pointer-events:none}
 @keyframes fadeaway{to{opacity:0;visibility:hidden}}
 
 /* pagini legale, ștergere cont, bifa de vârstă */
@@ -227,3 +226,56 @@ body.touch .rotate{animation:fadeaway .8s 7s forwards}
 .danger{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;display:grid;gap:6px}
 .dangerbtn{background:transparent;border:1px solid rgba(255,138,107,.5);color:var(--bad);font-size:16px;min-height:44px}
 #delMsg{font-size:14px}#delMsg.bad{color:var(--bad)}#delMsg.ok{color:var(--good)}
+
+/* ---------- campanie ---------- */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 14px}
+.modes button{min-height:46px;border:1px solid var(--line);background:#1a2012;color:var(--mute);border-radius:4px;font:400 19px 'Black Ops One',system-ui;letter-spacing:.02em}
+.modes button[aria-selected="true"]{background:var(--card2);color:var(--sand);border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+.brief{background:#1c2313;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:4px;padding:12px 14px;margin-bottom:12px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:14px}
+.brief h3{font:400 24px/1.1 'Black Ops One',system-ui;margin:6px 0}
+.brief p{margin:0 0 8px;color:#d6cfb4;max-width:62ch}
+.objs{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.objs li{padding-left:22px;position:relative;font-weight:600}
+.objs li::before{content:"";position:absolute;left:2px;top:6px;width:11px;height:11px;border:2px solid var(--acc);transform:rotate(45deg)}
+.money{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.money.big{font:400 30px 'Black Ops One',system-ui}
+.campp .go{width:100%}
+.campp .go.alt{margin-top:8px}
+#mBonus:empty,#mReward:empty{display:none}
+/* obiectivele în HUD */
+.objp{position:absolute;left:12px;top:64px;width:250px;padding:8px 10px;pointer-events:none}
+.objp b{display:block;font:400 15px 'Black Ops One',system-ui;color:var(--sand);margin-bottom:4px}
+.objp ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:15px}
+.objp li{padding-left:18px;position:relative}
+.objp li::before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border:2px solid var(--acc);transform:rotate(45deg)}
+.objp li.ok{color:var(--good);text-decoration:line-through;text-decoration-color:rgba(143,220,106,.6)}
+.objp li.ok::before{background:var(--good);border-color:var(--good)}
+body.campaign .bl{top:auto}
+body.touch .objp{display:none}
+@media (max-width:700px){body.touch .objp{display:none}}
+#airBtn{position:absolute;right:16px;bottom:200px;pointer-events:auto;border:2px solid #ff5a3a;background:rgba(40,12,8,.75);color:var(--ink);border-radius:24px;padding:6px 14px;font-weight:700;display:flex;gap:8px;align-items:center;min-height:44px}
+#airBtn b{color:#ff8a6b}#airBtn em{font-style:normal;color:var(--gold)}
+#airBtn.on{background:#ff5a3a;color:#1b1205}
+body.touch #airBtn{right:calc(max(18px,env(safe-area-inset-right)) + 76px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px)}
+body.touch #airBtn b{display:none}
+.moneyrow b{color:var(--gold)}
+/* cartierul general */
+.card.wide{width:min(900px,100%)}
+.hqtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.hqtop small{color:var(--mute);font-size:15px}
+.hqart{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#3e5326;margin-bottom:14px}
+.hqart svg{display:block;width:100%;height:auto}
+.shop{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;max-height:min(46vh,460px);overflow:auto;padding-right:4px}
+.shop li{background:#1c2313;border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:grid;gap:4px;align-content:start}
+.shop li.owned{border-color:rgba(143,220,106,.45)}
+.shop li.locked{opacity:.55}
+.shop .sh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.shop .sh b{color:var(--sand);font-size:18px}
+.shop .lv{color:var(--mute);font-size:13px}
+.shop p{margin:0;font-size:14px;color:#cfc7aa}
+.shop .req{font-size:13px;color:var(--mute)}
+.shop button{justify-self:start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:4px;border:1px solid var(--acc);background:var(--acc);color:#1b1205;font-weight:700}
+.shop button:disabled{background:transparent;color:var(--mute);border-color:var(--line);cursor:default}
+.shop .own{color:var(--good);font-weight:700;font-size:14px}
+#hqMsg.bad{color:var(--bad)}#hqMsg.ok{color:var(--good)}

@@ -1,6 +1,6 @@
 # Become a General
 
-Battle royale 2D, văzut de sus, care rulează în browser. Sari din elicopter cu un pistol și o lopățică, găsești arme, harta secretă și lansatorul Javelin îngropat, distrugi turelele bazei neutre, furi tancul și urci în grad de la Soldat la General.
+Battle royale 2D, văzut de sus, care rulează în browser. Sari din elicopter cu un pistol și o lopățică, găsești arme, harta secretă și lansatorul lansatorul de rachete îngropat, distrugi turelele bazei neutre, furi tancul și urci în grad de la Soldat la General.
 
 Jocul e în engleză, cu română la alegere (butonul EN / RO din meniu).
 
@@ -77,13 +77,40 @@ Fiecare meci generează o hartă nouă pornind de la un **seed** (un număr): ac
 - **Teren greu:** nisip moale, noroi, zăpadă adâncă sau dune, unde mergi cu 40% mai încet (tancul cu 30%). Prin apă mergi cu 55% mai încet, pe gheață cu 20%.
 - O hartă anume se poate rejuca din adresă: `?seed=4242&biome=winter`. Seed-ul apare în meniul de pauză și la finalul meciului.
 
+## Campania
+
+- Două moduri în meniu: **Campanie** și **Battle Royale**. XP-ul și gradele vin din amândouă.
+- 10 misiuni gândite, apoi misiuni generate la nesfârșit (src/campaign.js), tot mai grele:
+  1–2 eliminare (10, 15 inamici) · 3 documente secrete + extragere · 4 sabotaj antene · 5 bomba îngropată + tancul inamic ·
+  6 comandantul · 7 turelele avanpostului · 8 ține steagul · 9 eliminare 20 · 10 turele + comandant.
+- Inamicii păzesc obiectivele sau patrulează; dacă te văd sau aud împușcături, alertează echipa.
+- Plata pe misiune: 200 + 150 × nivel. Banii se cheltuie în cartierul general:
+  teren → jeep → baracă → radio / infirmerie / armurerie → mitralieră, poligon, sprijin aerian, buncăr, depozit de rachete, heliport,
+  apoi antrenamente fără limită (prețul crește de 1,5 ori pe nivel). Fiecare cumpărătură dă un bonus în misiuni.
+- Totul se salvează pe server (bag.campaign); banii și XP-ul se calculează în bag.complete_mission și bag.buy_item.
+  Dacă schimbi recompensele sau prețurile în src/campaign.js, schimbă-le și în supabase/schema.sql.
+
+## Telefon
+
+- Joystick-ul din stânga te mișcă. Pui degetul pe hartă: soldatul se întoarce acolo și trage cât ții apăsat.
+- Grenada și lovitura aeriană merg spre ultimul loc atins.
+
 ## Reguli de progres
 
-- **XP pe meci:** participare 20, supraviețuire 1 la 10 secunde, eliminare 50, jucător real eliminat 100, victorie 300 / top 3: 100 / prima jumătate (top 10 la peste 20 de jucători): 50, hartă 25, Javelin dezgropat 50, turelă 40, tanc furat 30. Maximum 1.000 XP pe meci.
+- **XP pe meci:** participare 20, supraviețuire 1 la 10 secunde, eliminare 50, jucător real eliminat 100, victorie 300 / top 3: 100 / prima jumătate (top 10 la peste 20 de jucători): 50, hartă 25, lansatorul de rachete dezgropat 50, turelă 40, tanc furat 30. Maximum 1.000 XP pe meci.
 - **Penalizare** (doar dacă ai terminat în a doua jumătate a clasamentului): mort sub 2 minute −60, sub 4 minute −30, dezertare (ieșire din meci) −90. Recruții (Soldat–Caporal) nu sunt penalizați, subofițerii 50%, ofițerii 100%, generalii 150%.
 - **Protecția gradului:** nu cobori sub un grad câștigat. Generalii pot pierde doar stelele.
 - **18 grade**, de la Soldat (0 XP) la General (250.000 XP, cam 1.000 de meciuri), apoi până la 5 stele de general (+50.000 XP fiecare).
 - Calculul se face și în browser (pentru afișare), și pe server (`submit_match`), unde se plafonează valorile primite. Valoarea serverului e cea care contează.
+
+## Partea legală
+- **Operator:** datele (nume, email de contact) sunt în `src/legal.js`. Când ai un email de contact, completează `email: '...'` și publică din nou.
+- În meniu și în Profil sunt linkuri către **Confidențialitate**, **Termeni** și **Credite** (EN/RO).
+- **Ștergerea contului:** Profil → Șterge contul (două apăsări). Pe server rulează `bag.delete_my_account()`, care șterge profilul, meciurile și contul de login.
+- **Filtru de nume:** numele jignitoare sunt refuzate atât în joc, cât și pe server (`bag.name_ok`).
+- **Vârsta:** pentru salvarea cu email, jucătorul confirmă că are cel puțin 16 ani sau acordul unui părinte.
+- **Fonturile** sunt incluse în joc (pachetele `@fontsource`), deci nu se mai trimite adresa IP a jucătorului la Google.
+- După orice actualizare a `supabase/schema.sql`, rulează din nou tot fișierul în SQL Editor (e sigur, nu pierde date) și verifică în **Data API → Exposed functions** că funcțiile noi sunt expuse.
 
 ## Urmează (Faza 2)
 Multiplayer cu 8–10 jucători reali pe meci (Node.js + Colyseus), cu serverul de joc care decide loviturile, XP-ul pentru eliminările reale și clasamentul doar din meciuri multiplayer.
