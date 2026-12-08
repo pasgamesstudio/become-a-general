@@ -82,6 +82,9 @@ export class Soldier{
   }
   /* picioarele merg în direcția deplasării (nu neapărat în cea în care țintește) */
   updateLegs(dt){const L=this.legs;
+    {const sp=this.sprite,on=this.art&&this.alive&&sp.visible&&!this.vehicle&&!this.hidden;   // umbra soldatului, spre dreapta-jos
+      if(on&&!this.shadow)this.shadow=this.sc.add.image(0,0,sp.texture.key).setTint(0x000000).setAlpha(.32).setDepth(sp.depth-.6);
+      if(this.shadow){this.shadow.setVisible(on);if(on){const air=this.state==='air'?12:3;this.shadow.setTexture(sp.texture.key).setPosition(sp.x+air,sp.y+air*1.3).setRotation(sp.rotation).setScale(sp.scaleX*1.02).setAlpha(sp.alpha*.32);}}}
     if(this.art){if(L.visible)L.setVisible(false);   // desenul nou: picioarele alternează (4 cadre: stâng înainte, drept, drept înainte, drept)
       if(this.alive&&this.state==='ground'&&!this.vehicle&&this.walk){const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y),b='spr_'+this.tk;
         const sc=this.sc,wet=this.wade&&!sc.ice&&sc.terrain(this.x,this.y)==='water';let f=wet?b+'_s0':b;if(sp>15){this.legT+=sp*dt*(wet?.07:.08);const i=Math.floor(this.legT)%8;f=wet?b+'_s'+i:i?b+'_w'+i:b;}else this.legT=0;

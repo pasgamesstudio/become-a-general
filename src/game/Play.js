@@ -168,6 +168,16 @@ export class Play extends Phaser.Scene{
     for(let gy=Math.max(0,(y-r)/C|0);gy<=Math.min(n-1,(y+r)/C|0);gy++)for(let gx=Math.max(0,(x-r)/C|0);gx<=Math.min(n-1,(x+r)/C|0);gx++){
       const qx=gx*C+C/2-x,qy=gy*C+C/2-y,lx=qx*cs+qy*sn,ly=-qx*sn+qy*cs;if(Math.abs(lx)<len/2&&Math.abs(ly)<wid/2+6){this.wg[gy*n+gx]=0;this.rg[gy*n+gx]=1;}}}
   /* drum de pământ între două puncte, puțin șerpuit; ocolește baza; unde traversează apa pune automat un pod */
+  perpBridge(S,i0,i1){   // podul trece apa pe drumul cel mai scurt (perpendicular pe mal), nu pieziș
+    const s0=S[i0],s1=S[i1];
+    const c={x:(S[Math.min(i0+1,i1)].x+S[Math.max(i1-1,i0)].x)/2,y:(S[Math.min(i0+1,i1)].y+S[Math.max(i1-1,i0)].y)/2};
+    const run=(ux,uy)=>{let d=0;while(d<330&&this.inWater(c.x+ux*d,c.y+uy*d))d+=5;return d;};
+    let best=null;for(let k=0;k<36;k++){const t=k*Math.PI/36,ux=Math.cos(t),uy=Math.sin(t),a=run(-ux,-uy),b=run(ux,uy);if(a<330&&b<330&&(!best||a+b<best.w))best={w:a+b,ux,uy,a,b};}
+    if(!best)return null;let nx=best.ux,ny=best.uy,d0=best.a,d1=best.b;if((s1.x-s0.x)*nx+(s1.y-s0.y)*ny<0){nx=-nx;ny=-ny;[d0,d1]=[d1,d0];}
+    const wd=d0+d1,cx=c.x+nx*(d1-d0)/2,cy=c.y+ny*(d1-d0)/2,e0={x:cx-nx*(wd/2+26),y:cy-ny*(wd/2+26)},e1={x:cx+nx*(wd/2+26),y:cy+ny*(wd/2+26)};
+    const seg=(p,q)=>{const L=Math.hypot(q.x-p.x,q.y-p.y),m=Math.max(1,Math.ceil(L/12)),o=[];for(let k=0;k<=m;k++){const t=k/m,x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t;if(this.inWater(x,y))return null;o.push({x,y});}return o;};
+    const c0=seg(s0,e0),c1=seg(e1,s1);if(!c0||!c1){return null;}
+    return {x:cx,y:cy,a:Math.atan2(ny,nx),len:wd+60,c0,c1};}
   addRoad(a,b,depth=0){
     const R=this.rng,d=Math.hypot(b.x-a.x,b.y-a.y);if(d<20)return;
     const BX=new Phaser.Geom.Rectangle(this.base.x-70,this.base.y-70,this.base.width+140,this.base.height+140);
@@ -183,11 +193,17 @@ export class Play extends Phaser.Scene{
     {const B=this.base,BI=new Phaser.Geom.Rectangle(B.x-36,B.y-36,B.width+72,B.height+72),G=a.gate?a:b.gate?b:null;
       for(const p of S){if(!BI.contains(p.x,p.y)||(G&&Math.hypot(p.x-G.x,p.y-G.y)<80&&!B.contains(p.x,p.y)))continue;const dl=p.x-BI.x,dr=BI.right-p.x,dt=p.y-BI.y,db=BI.bottom-p.y,m=Math.min(dl,dr,dt,db);
         if(m===dl)p.x=BI.x;else if(m===dr)p.x=BI.right;else if(m===dt)p.y=BI.y;else p.y=BI.bottom;}}
-    let run=-1;
+    let run=-1;const extra=[];
     for(let i=0;i<S.length;i++){const w=this.inWater(S[i].x,S[i].y);S[i].w=w;
       if(w&&run<0)run=Math.max(0,i-1);
-      if(!w&&run>=0){const s0=S[run],s1=S[i];this.addBridge((s0.x+s1.x)/2,(s0.y+s1.y)/2,Math.atan2(s1.y-s0.y,s1.x-s0.x),Math.hypot(s1.x-s0.x,s1.y-s0.y)+60);run=-1;}}
+      if(!w&&run>=0){const s0=S[run],s1=S[i],pb=this.perpBridge(S,run,i);
+        if(pb){if(this.addBridge(pb.x,pb.y,pb.a,pb.len))extra.push(pb.c0,pb.c1);
+          else{const q=this.bridges.find(q=>Math.hypot(q.x-pb.x,q.y-pb.y)<(q.len+pb.len)/2+60);   // e deja un pod aproape: drumul merge pe el
+            if(q){const h=q.len/2-6,E=[{x:q.x-Math.cos(q.a)*h,y:q.y-Math.sin(q.a)*h},{x:q.x+Math.cos(q.a)*h,y:q.y+Math.sin(q.a)*h}],f=Math.hypot(E[0].x-s0.x,E[0].y-s0.y)<Math.hypot(E[1].x-s0.x,E[1].y-s0.y)?0:1;
+              const sg=(p,r)=>{const L=Math.hypot(r.x-p.x,r.y-p.y),m=Math.max(1,Math.ceil(L/12)),o=[];for(let k=0;k<=m;k++){const t=k/m,x=p.x+(r.x-p.x)*t,y=p.y+(r.y-p.y)*t;if(this.inWater(x,y))return null;o.push({x,y});}return o;},c0=sg(s0,E[f]),c1=sg(E[1-f],s1);if(c0&&c1)extra.push(c0,c1);}}}
+        else this.addBridge((s0.x+s1.x)/2,(s0.y+s1.y)/2,Math.atan2(s1.y-s0.y,s1.x-s0.x),Math.hypot(s1.x-s0.x,s1.y-s0.y)+60);run=-1;}}
     const dry=S.filter(s=>!s.w);this.roads.push(dry);for(const s of dry)this.markCircle(this.rg,s.x,s.y,24,1);
+    for(const c of extra){this.roads.push(c);for(const q of c)this.markCircle(this.rg,q.x,q.y,24,1);}
   }
   genMap(){
     const W=this.W,H=this.houses,R=this.rng,C=20,n=Math.ceil(W/C),b=this.biome,B=this.B;
@@ -215,8 +231,10 @@ export class Play extends Phaser.Scene{
         const a=Math.atan2(q1.y-q0.y,q1.x-q0.x)+Math.PI/2,nx=Math.cos(a),ny=Math.sin(a);let A=null,B=null;
         for(let D=170;D<=420&&!(A&&B);D+=30){const a1={x:p.x+nx*D,y:p.y+ny*D},b1={x:p.x-nx*D,y:p.y-ny*D},okp=q=>q.x>90&&q.y>90&&q.x<W-90&&q.y<W-90&&!this.inWater(q.x,q.y);if(!A&&okp(a1))A=a1;if(!B&&okp(b1))B=b1;}
         if(!A||!B)continue;
+        {let runs=0,prev=false;for(let t=0;t<=1;t+=.02){const w=this.inWater(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t);if(w&&!prev)runs++;prev=w;}if(runs!==1)continue;}   // o singură traversare, nu pe un cot
         const side=q=>Math.sign((q.x-p.x)*nx+(q.y-p.y)*ny),near=(E)=>{const sd=side(E);let best=null,bd=1e9;for(const S of this.roads)for(let k=0;k<S.length;k+=3){const q=S[k];if(side(q)!==sd||this.inWater(q.x,q.y))continue;const d=Math.hypot(q.x-E.x,q.y-E.y);if(d<bd){bd=d;best=q;}}for(const v of this.villages){if(side(v)!==sd)continue;const d=Math.hypot(v.x-E.x,v.y-E.y);if(d<bd){bd=d;best=v;}}return best;};
-        const nA=near(A),nB=near(B);this.addRoad(A,B);if(nA)this.addRoad(nA,A);if(nB)this.addRoad(B,nB);rb.push({x:p.x,y:p.y});}}
+        const nA=near(A),nB=near(B);if(!nA||!nB)continue;   // fără drum de legătură pe ambele maluri nu punem pod
+        this.addRoad(nA,A);this.addRoad(A,B);this.addRoad(B,nB);rb.push({x:p.x,y:p.y});}}
     // case: majoritatea în sate, câteva ferme izolate; nu pe drum, apă sau teren greu
     let tries=0;
     while(H.length<this.cfg.houses&&tries++<2500){
@@ -299,8 +317,8 @@ export class Play extends Phaser.Scene{
         for(let t=0;t<30;t++){const [x,y]=pick(sw,sh);if(ok(x,y,sw,sh)){im.setPosition(x,y);placed.push({x,y,w:sw,h:sh});return im;}}im.destroy();return null;};
       if(r.width>220)put('spr_bed'+(rnd()*14|0),K*1.4,-Math.PI/2,(w,h)=>[rnd()<.5?r.x+14+w/2:r.right-14-w/2,r.bottom-14-h/2]);
       put('spr_f_'+(rnd()<.5?'shelf':'fire'),.65,0,(w,h)=>[r.x+14+w/2+rnd()*(r.width-28-w),r.y+12+h/2]);
-      const tb=put('spr_f_'+(rnd()<.6?'table':'rtable'),.65,0,(w,h)=>[r.x+40+w/2+rnd()*(r.width-80-w),r.y+40+h/2+rnd()*(r.height-80-h)]);
-      if(tb){const ri=rnd()*12|0;this.add.image(tb.x,tb.y,'spr_rug'+ri).setScale(K*(ri===4||ri===5?1.05:1.2)).setDepth(1.96);}
+      {const ri=rnd()*12|0,rg=put('spr_rug'+ri,K*(ri===4||ri===5?1.05:1.2),0,(w,h)=>[r.x+24+w/2+rnd()*(r.width-48-w),r.y+24+h/2+rnd()*(r.height-48-h)]);
+        if(rg){rg.setDepth(1.96);this.add.image(rg.x,rg.y,'spr_f_'+(rg.displayWidth>125&&rnd()<.7?'table':'rtable')).setScale(.65).setDepth(1.97);}}
       for(let i=0,k=1+rnd()*2|0;i<k;i++)put('spr_f_'+['barrel','barrels','sacks','logs'][rnd()*4|0],.65,0,(w,h)=>[rnd()<.5?r.x+14+w/2:r.right-14-w/2,rnd()<.5?r.y+14+h/2:r.bottom-14-h/2]);
       for(let i=0,k=1+rnd()*2|0;i<k;i++)put('spr_prop_'+['plant0','plant1','plant2','plant3','books','lamp','globe'][rnd()*7|0],K*1.1,0,(w,h)=>[r.x+14+w/2+rnd()*(r.width-28-w),rnd()<.5?r.y+14+h/2:r.bottom-14-h/2]);}
     else{
