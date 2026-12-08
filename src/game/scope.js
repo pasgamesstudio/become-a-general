@@ -18,20 +18,20 @@ function loadArt() {
   const L = (k, f) => { const im = new Image(); im.src = 'sprites/side/' + f; ART[k] = im; };
   for (const n of ['day', 'dusk', 'night']) L('sky_' + n, 'sky_' + n + '.jpg');
   for (const n of ['wood', 'brick', 'stone', 'plaster']) L('wall_' + n, 'wall_' + n + '.png');
-  for (let i = 0; i < 7; i++) L('tree' + i, 'tree' + i + '.png');
+  for (let i = 0; i < 9; i++) L('tree' + i, 'tree' + i + '.png');
   for (const n of ['rock', 'bush', 'crate', 'barrel', 'tent', 'tower']) L(n, n + '.png');
   for (const tk of ['p', 'e', 'bot', 'officer']) for (let i = 0; i < 6; i++) { L('R_' + tk + i, 'sold_' + tk + i + '.png'); L('L_' + tk + i, 'solL_' + tk + i + '.png'); L('F_' + tk + i, 'solF_' + tk + i + '.png'); L('B_' + tk + i, 'solB_' + tk + i + '.png'); }
 }
 // unde e capul și corpul în fiecare set de cadre (fracțiuni din lățime): din profil spre dreapta/stânga, din față, din spate
 const SET = { R: { head: .51, body: .40, bw: .30 }, L: { head: .47, body: .62, bw: .30 }, F: { head: .45, body: .44, bw: .38 }, B: { head: .61, body: .62, bw: .38 } };
 const ok = im => im && im.complete && im.naturalWidth > 0;
-const TREES = { summer: [0, 1, 2, 3, 6], autumn: [4, 4, 5, 4], winter: [1, 5, 1], desert: [6, 5] };
+const TREES = { summer: [0, 1, 2, 3, 6], autumn: [4, 4, 5, 4], winter: [1, 5, 1], desert: [7, 8, 7, 8, 5] };
 const WALLMAT = { summer: 'wood', autumn: 'brick', winter: 'stone', desert: 'plaster' };
 const hash = (x, y) => { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return h - Math.floor(h); };
 
 export const ScopeMixin = {
   scopeInit() {
-    this.scoped = false; this.scopeZoom = this.scopeZoom || 1; loadArt();
+    this.scoped = false; this.scopeZoom = this.scopeZoom || 1;
     if (!this._scopeEl) {
       const wrap = document.createElement('div'); wrap.id = 'scopeView';
       wrap.innerHTML = '<canvas></canvas><div class="sc-hint"></div><button class="sc-fire" aria-label="fire">●</button><button class="sc-zoom">4x</button><button class="sc-exit" aria-label="close">✕</button>';
@@ -58,8 +58,9 @@ export const ScopeMixin = {
   scopeOpen() {
     if (!this.hasScope() || this.over) return;
     const P = this.player; this.scoped = true; this.scopeYaw = P.sprite.rotation; this.scopePitch = 0; this.touchScope = !!(window.__touch && window.__touch.active);
-    const el = this._scopeEl, cv = this._scopeCv, w = Math.min(960, Math.round(innerWidth)), h = Math.round(w * innerHeight / innerWidth);
-    cv.width = w; cv.height = h; el.classList.add('on'); el.classList.toggle('touch', this.touchScope);
+    loadArt();   // desenele din lateral se descarcă la prima deschidere a lunetei
+    const el = this._scopeEl, cv = this._scopeCv, dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.min(Math.round(innerWidth * dpr), this.touchScope ? 1600 : 2400), h = Math.round(w * innerHeight / innerWidth);
+    cv.width = w; cv.height = h; this._scopeX.imageSmoothingEnabled = true; this._scopeX.imageSmoothingQuality = 'high'; el.classList.add('on'); el.classList.toggle('touch', this.touchScope);
     el.querySelector('.sc-hint').textContent = t(this.touchScope ? 'scope.hintTouch' : 'scope.hint');
     el.querySelector('.sc-zoom').textContent = this.scopeZoom + 'x';
     this.buildScopeGrid();
@@ -106,24 +107,33 @@ export const ScopeMixin = {
   scopeRender() {
     const X = this._scopeX, cv = this._scopeCv, W = cv.width, H = cv.height, P = this.player, f = this.scopeFov(), F = (W / 2) / Math.tan(f / 2);
     const sw = Math.sin(this._swayT * 1.3) * .0025 + Math.sin(this._swayT * 2.1) * .0015, yaw = this.scopeYaw + sw, pitch = this.scopePitch + Math.cos(this._swayT * 1.7) * .002;
-    this._view = { yaw, pitch, F, W, H };
+    this._view = { yaw, pitch, F, W, H, zb: null, wtop: null };
+    const drawClip = (im, x0, top, w, h, d) => {   // desenează doar ce nu e ascuns de un zid mai apropiat (deasupra zidului se vede)
+      const a = Math.max(0, Math.floor(x0)), b = Math.min(W, Math.ceil(x0 + w)), iw = im.naturalWidth, ih = im.naturalHeight;
+      let c = a;
+      while (c < b) {
+        if (zb[c] >= d) { let e = c; while (e < b && zb[e] >= d) e++; const u0 = (c - x0) / w, u1 = (e - x0) / w; X.drawImage(im, u0 * iw, 0, Math.max(.5, (u1 - u0) * iw), ih, c, top, e - c, h); c = e; }
+        else { const lim = wtop[c]; if (lim > top) { const vh = Math.min(h, lim - top), u = (c - x0) / w; X.drawImage(im, u * iw, 0, Math.max(.5, iw / w), ih * vh / h, c, top, 1, vh); } c++; }
+      }
+    };
     const hor = H / 2 + Math.tan(pitch) * F, tod = this.tod || 'day', biome = this.biome, maxD = 2600;
     // cerul: panoramă care se rotește odată cu luneta
     const sky = ART['sky_' + tod];
     X.fillStyle = SKY[tod] || SKY.day; X.fillRect(0, 0, W, H);
-    if (ok(sky)) { const sh = Math.max(hor, 1), sw2 = W * (Math.PI / 2) / f, off = (((yaw / (Math.PI / 2)) * sw2) % sw2 + sw2) % sw2; for (let x = -off; x < W; x += sw2) X.drawImage(sky, x, 0, sw2, sh); }
+    if (ok(sky)) { const sh = Math.max(hor, 1), sw2 = W * (2 * Math.PI) / f, off = (((yaw / (2 * Math.PI)) * sw2) % sw2 + sw2) % sw2; for (let x = -off; x < W; x += sw2) X.drawImage(sky, x, 0, sw2, sh); }
     X.fillStyle = GROUND[biome] || GROUND.summer; X.fillRect(0, Math.max(0, hor), W, H);
     X.fillStyle = 'rgba(0,0,0,.06)'; for (let i = 1; i < 16; i++) { const d = 60 * Math.pow(1.35, i), y = hor + EYE * F / d; if (y < H) X.fillRect(0, y, W, 1); }
     // pereții: textura materialului, coloană cu coloană
-    const zb = new Float32Array(W), wc = WALLC[biome] || WALLC.summer, wt = ART['wall_' + (WALLMAT[biome] || 'wood')], wtOk = ok(wt), tw = H_WALL;
+    const zb = new Float32Array(W), wtop = new Float32Array(W).fill(-1e9), wc = WALLC[biome] || WALLC.summer, wt = ART['wall_' + (WALLMAT[biome] || 'wood')], wtOk = ok(wt), tw = H_WALL;
     for (let x = 0; x < W; x++) {
       const a = yaw + Math.atan((x - W / 2) / F), r = this.scopeCast(P.x, P.y, a, maxD), d = r.d * Math.cos(a - yaw); zb[x] = d;
       if (r.d < Infinity) {
-        const top = hor - (H_WALL - EYE) * F / d, bot = hor + EYE * F / d;
+        const top = hor - (H_WALL - EYE) * F / d, bot = hor + EYE * F / d; wtop[x] = top;
         if (wtOk) { const hx = P.x + Math.cos(a) * r.d, hy = P.y + Math.sin(a) * r.d, u = (((r.side ? hx : hy) % tw) + tw) % tw / tw; X.drawImage(wt, Math.min(wt.naturalWidth - 1, u * wt.naturalWidth | 0), 0, 1, wt.naturalHeight, x, top, 1, bot - top); if (r.side) { X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(x, top, 1, bot - top); } }
         else { X.fillStyle = wc[r.side]; X.fillRect(x, top, 1, bot - top); }
       }
     }
+    this._view.zb = zb; this._view.wtop = wtop;
     // obiecte și soldați, de la cei mai depărtați la cei mai apropiați
     const sp = [], N = this.nat || {};
     const tl = TREES[biome] || TREES.summer;
@@ -144,14 +154,11 @@ export const ScopeMixin = {
       if (o.k === 'img') {
         const im = ART[o.img], h = o.h * F / d;
         if (!ok(im)) { if (o.img.indexOf('tree') === 0) { const w = h * .7; X.fillStyle = '#5a3d22'; X.fillRect(sx - w * .06, ground - h * .45, w * .12, h * .45); X.fillStyle = crown[0]; X.beginPath(); X.ellipse(sx, ground - h * .64, w * .5, h * .36, 0, 0, 6.283); X.fill(); } continue; }
-        const w = h * im.naturalWidth / im.naturalHeight, x0 = Math.round(sx - w / 2), x1 = Math.round(sx + w / 2);
-        // desenăm doar coloanele care nu sunt acoperite de un perete mai apropiat
-        let c = Math.max(0, x0);
-        while (c < Math.min(W, x1)) { while (c < Math.min(W, x1) && zb[c] < d) c++; let e = c; while (e < Math.min(W, x1) && zb[e] >= d) e++; if (e > c) { const u0 = (c - x0) / w, u1 = (e - x0) / w; X.drawImage(im, u0 * im.naturalWidth, 0, (u1 - u0) * im.naturalWidth, im.naturalHeight, c, ground - h, e - c, h); } c = e; }
+        const w = h * im.naturalWidth / im.naturalHeight; drawClip(im, sx - w / 2, ground - h, w, h, d);
         if (o.tint) { X.fillStyle = 'rgba(235,242,250,.25)'; }
       } else {
         const s = o.o, h = H_MAN * F / d, v = s.sprite.body.velocity, spd = Math.hypot(v.x, v.y), col = Math.max(0, Math.min(W - 1, Math.round(sx)));
-        if (zb[col] < d) continue;
+        if (zb[col] < d && wtop[col] < ground - h * .9 && zb[Math.max(0, col - 20)] < d && zb[Math.min(W - 1, col + 20)] < d) continue;
         const tk = s.tex === 'officer' || s.cmd ? 'officer' : s.team === 'e' ? 'e' : s.team === 'p' ? 'p' : 'bot';
         // direcția soldatului față de tine: vine spre tine (față), pleacă (spate) sau merge într-o parte (profil)
         const tx = -o.dx / o.d, ty = -o.dy / o.d, mvx = spd > 15 ? v.x / spd : Math.cos(s.sprite.rotation), mvy = spd > 15 ? v.y / spd : Math.sin(s.sprite.rotation);
@@ -160,7 +167,7 @@ export const ScopeMixin = {
         const top = ground - h;
         if (ok(im)) {
           const w = h * im.naturalWidth / im.naturalHeight, G = SET[set], bx = sx - w * G.body;
-          X.drawImage(im, bx, top, w, h);
+          drawClip(im, bx, top, w, h, d);
           s._sbox = { bx, w, top, h, d, set };
         } else {
           const w = h * .32; X.fillStyle = '#5c6b78'; X.fillRect(sx - w * .5, top + h * .2, w, h * .8); X.fillStyle = '#d4a37a'; X.beginPath(); X.arc(sx, top + h * .12, w * .24, 0, 6.283); X.fill();
@@ -170,11 +177,11 @@ export const ScopeMixin = {
     }
     if (tod === 'night') { X.fillStyle = 'rgba(10,20,30,.45)'; X.fillRect(0, 0, W, H); } else if (tod === 'dusk') { X.fillStyle = 'rgba(60,30,40,.15)'; X.fillRect(0, 0, W, H); }
     // cercul lunetei și reticulul
-    const R = Math.min(W, H) * .46;
+    const R = Math.min(W, H) * .46, lk = Math.max(1, H / 600);
     X.fillStyle = '#000'; X.beginPath(); X.rect(0, 0, W, H); X.moveTo(W / 2 + R, H / 2); X.arc(W / 2, H / 2, R, 0, Math.PI * 2); X.fill('evenodd');
-    X.strokeStyle = 'rgba(0,0,0,.9)'; X.lineWidth = 1.5; X.beginPath(); X.moveTo(W / 2 - R, H / 2); X.lineTo(W / 2 - 8, H / 2); X.moveTo(W / 2 + 8, H / 2); X.lineTo(W / 2 + R, H / 2); X.moveTo(W / 2, H / 2 - R); X.lineTo(W / 2, H / 2 - 8); X.moveTo(W / 2, H / 2 + 8); X.lineTo(W / 2, H / 2 + R); X.stroke();
-    X.lineWidth = 2; X.beginPath(); for (let i = 1; i < 5; i++) { X.moveTo(W / 2 - 4, H / 2 + i * R / 5); X.lineTo(W / 2 + 4, H / 2 + i * R / 5); X.moveTo(W / 2 + i * R / 5, H / 2 - 4); X.lineTo(W / 2 + i * R / 5, H / 2 + 4); X.moveTo(W / 2 - i * R / 5, H / 2 - 4); X.lineTo(W / 2 - i * R / 5, H / 2 + 4); } X.stroke();
-    X.strokeStyle = '#111'; X.lineWidth = 8; X.beginPath(); X.arc(W / 2, H / 2, R, 0, 6.283); X.stroke();
+    X.strokeStyle = 'rgba(0,0,0,.9)'; X.lineWidth = 1.5 * lk; X.beginPath(); X.moveTo(W / 2 - R, H / 2); X.lineTo(W / 2 - 8, H / 2); X.moveTo(W / 2 + 8, H / 2); X.lineTo(W / 2 + R, H / 2); X.moveTo(W / 2, H / 2 - R); X.lineTo(W / 2, H / 2 - 8); X.moveTo(W / 2, H / 2 + 8); X.lineTo(W / 2, H / 2 + R); X.stroke();
+    X.lineWidth = 2 * lk; X.beginPath(); for (let i = 1; i < 5; i++) { X.moveTo(W / 2 - 4, H / 2 + i * R / 5); X.lineTo(W / 2 + 4, H / 2 + i * R / 5); X.moveTo(W / 2 + i * R / 5, H / 2 - 4); X.lineTo(W / 2 + i * R / 5, H / 2 + 4); X.moveTo(W / 2 - i * R / 5, H / 2 - 4); X.lineTo(W / 2 - i * R / 5, H / 2 + 4); } X.stroke();
+    X.strokeStyle = '#111'; X.lineWidth = 8 * lk; X.beginPath(); X.arc(W / 2, H / 2, R, 0, 6.283); X.stroke();
     const w = P.w; if (w) { X.fillStyle = '#fff'; X.font = '600 ' + Math.round(H * .045) + 'px sans-serif'; X.textAlign = 'right'; X.fillText(w.mag + ' / ' + (w.reserve === Infinity ? '∞' : w.reserve), W - 24, H - 24); X.textAlign = 'left'; X.fillText(this.scopeZoom + 'x', 24, H - 24); }
     if (this._scopeFlash > 0) { X.fillStyle = 'rgba(255,240,200,' + this._scopeFlash.toFixed(2) + ')'; X.fillRect(0, 0, W, H); this._scopeFlash -= .08; }
     if (this._scopeMsg && this.time.now < this._scopeMsgT) { X.fillStyle = '#ffe08a'; X.font = '600 ' + Math.round(H * .05) + 'px sans-serif'; X.textAlign = 'center'; X.fillText(this._scopeMsg, W / 2, H * .18); X.textAlign = 'left'; }
@@ -192,7 +199,9 @@ export const ScopeMixin = {
     let zone = null;
     for (const s of this.soldiers) { const b = s._sbox; if (!b || !s.alive) continue; const z = zoneOf(b); if (!z) continue; if (!best || b.d < best._sbox.d) { best = s; zone = z; } }
     const say = (m, ms = 1300) => { this._scopeMsg = m; this._scopeMsgT = this.time.now + ms; };
-    if (!best) { say(t('scope.miss')); return; }
+    const cx = W / 2 | 0, wallD = v.zb ? v.zb[cx] : Infinity, wallHit = v.wtop && H / 2 > v.wtop[cx];
+    if (best && wallHit && wallD < best._sbox.d) best = null;
+    if (!best) { say(wallHit && wallD < 2600 ? t('scope.wall') : t('scope.miss')); return; }
     const dmg = zone === 'head' ? 9999 : zone === 'body' ? P.w.dmg * (P.dmgMul || 1) : P.w.dmg * .5 * (P.dmgMul || 1);
     const wasAlive = best.alive; best.damage(dmg, P, zone === 'head');
     this.stats.headshots = (this.stats.headshots || 0) + (zone === 'head' ? 1 : 0);
