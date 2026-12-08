@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { t, setLang, getLang, onLang, num } from './i18n.js';
 import { Play } from './game/Play.js';
 import { initAudio } from './game/audio.js';
-import { fmt, DPR } from './game/config.js';
+import { fmt, DPR, LOWEND, Q } from './game/config.js';
 import * as be from './backend.js';
 import { RANKS, rankInfo, rankIndex, rankName } from './progression.js';
 import { insignia } from './ui/insignia.js';
@@ -196,6 +196,11 @@ document.querySelectorAll('.bm').forEach(b => b.addEventListener('click', () => 
 const mapInfo = sc => sc ? t('map.info', { biome: t('biome.' + sc.biome), size: t('size.' + sc.sizeKey), seed: sc.seed }) : '';
 
 let lastStart = null;
+/* frecvența ecranului (60, 90, 120 Hz…): fizica face un număr întreg de pași la fiecare cadru desenat,
+   altfel mișcarea sare (un cadru 1 pas, următorul 2) și soldatul pare că răspunde cu întârziere */
+let HZ = 60;
+(() => { const ts = []; const f = t => { ts.push(t); if (ts.length < 30) requestAnimationFrame(f); else { const d = (ts.at(-1) - ts[5]) / (ts.length - 6); const hz = 1000 / d; HZ = hz > 130 ? 144 : hz > 105 ? 120 : hz > 80 ? 90 : 60; } }; requestAnimationFrame(f); })();
+const physFps = () => HZ < 75 ? HZ * 2 : HZ;
 function startGame(extra) {
   initAudio(); $('menu').hidden = true; $('end').hidden = true;
   const qs = new URLSearchParams(location.search), seed = qs.has('seed') ? (parseInt(qs.get('seed'), 10) | 0) : undefined;
@@ -203,12 +208,20 @@ function startGame(extra) {
   lastStart = extra || null;
   if (!game) {
     game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', backgroundColor: '#151a10', scale: { mode: Phaser.Scale.NONE, width: window.innerWidth * DPR, height: window.innerHeight * DPR, zoom: 1 / DPR },
-      input: { activePointers: 3 }, physics: { default: 'arcade', arcade: { fps: touch.active ? 90 : 120, debug: false } }, scene: [] });
+      /* panicMax 0: Phaser nu mai „frânează” timpul în primele ~120 de cadre după pornire.
+         Altfel, dacă primele cadre durează mai mult de 16 ms, jocul merge cu încetinitorul câteva secunde. */
+      fps: { panicMax: 0, deltaHistory: 4 },
+      input: { activePointers: 3 }, physics: { default: 'arcade', arcade: { fps: physFps(), debug: false } }, scene: [] });
     game.scene.add('play', Play, true, data);
   } else { game.scene.resume('play'); game.scene.start('play', data); }
 }
 const scene = () => game && game.scene.getScene('play');
 window.__bagScene = scene;
+/* contor de cadre pe secundă: adaugă ?fps=1 la adresă (util ca să vezi cât de fluid merge pe un telefon) */
+if (new URLSearchParams(location.search).has('fps')) {
+  const el = document.createElement('div'); el.id = 'fpsMeter'; document.body.appendChild(el);
+  setInterval(() => { const g = game && game.loop; el.textContent = g ? Math.round(g.actualFps) + ' fps · ' + Math.round(g.delta) + ' ms · q' + Q.level + ' · ' + DPR + 'x' : ''; }, 500);
+}
 /* jocul se desenează la rezoluția reală a ecranului (DPR), iar canvas-ul e afișat la mărimea ferestrei */
 window.addEventListener('resize', () => { if (game) game.scale.resize(window.innerWidth * DPR, window.innerHeight * DPR); }); // pentru teste și depanare din consolă
 

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { t } from '../i18n.js';
 import { ui } from '../ui/hud.js';
-import { SIZES, BOOM, AIR, DIG, ZF, DPS, CALLSIGNS, genLoot, clamp, mulberry32, shuffle, BIOME_LIST, DPR } from './config.js';
+import { SIZES, BOOM, AIR, DIG, ZF, DPS, CALLSIGNS, genLoot, clamp, mulberry32, shuffle, BIOME_LIST, DPR, LOWEND, Q, setQuality } from './config.js';
 import { MissionMixin, PLANT } from './mission.js';
 import { bang } from './audio.js';
 import { makeTextures, makeBiomeTextures, BIOMES, K } from './textures.js';
@@ -49,11 +49,12 @@ export class Play extends Phaser.Scene{
     this.input.on('pointerdown',p=>{if(p.wasTouch&&p.downElement!==this.game.canvas)return;if(this.player.state==='heli'&&p.leftButtonDown())this.playerJump();});
     this.input.on('wheel',()=>{const P=this.player;if(P.state==='ground'&&P.alive&&!P.vehicle)P.cycle();});
     this.cam=this.cameras.main;this.cam.setBounds(-500,-500,W+1000,W+1000);
-    if(this.cam.postFX){const cm=this.cam.postFX.addColorMatrix();cm.saturate(.18);cm.contrast(.08,true);this.cam.postFX.addVignette(.5,.5,.88,.34);}   // culori mai vii + margini umbrite (doar WebGL)
+    this.perf={t:0,n:0,grace:1.5};
+    if(this.cam.postFX&&!LOWEND&&Q.level>=2){const cm=this.cam.postFX.addColorMatrix();cm.saturate(.18);cm.contrast(.08,true);this.cam.postFX.addVignette(.5,.5,.88,.34);}   // culori mai vii + margini umbrite (doar WebGL)
     // umbre de nori care trec încet peste hartă
-    this.clouds=[];for(let i=0;i<Math.round(W/700);i++){const c=this.add.image(Math.random()*W,Math.random()*W,'cloud').setDepth(24).setAlpha(.13+Math.random()*.06).setScale(K*(3.5+Math.random()*3)).setRotation(Math.random()*6.28);c.vx=14+Math.random()*10;c.vy=6+Math.random()*6;this.clouds.push(c);}
-    if(this.mission){for(const o of [this.heli,this.rotor,this.heliShadow])o.setVisible(false);this.cam.startFollow(this.player.sprite,true,.12,.12);this.cam.setZoom(this.baseZoom());}
-    else{this.cam.startFollow(this.heli,true,.1,.1);this.cam.setZoom(this.baseZoom()*.55);}
+    this.clouds=[];for(let i=0;i<(Q.level>=2?Math.round(W/(LOWEND?1600:700)):0);i++){const c=this.add.image(Math.random()*W,Math.random()*W,'cloud').setDepth(24).setAlpha(.13+Math.random()*.06).setScale(K*(3.5+Math.random()*3)).setRotation(Math.random()*6.28);c.vx=14+Math.random()*10;c.vy=6+Math.random()*6;this.clouds.push(c);}
+    if(this.mission){for(const o of [this.heli,this.rotor,this.heliShadow])o.setVisible(false);this.cam.startFollow(this.player.sprite,false,LOWEND?.25:.14,LOWEND?.25:.14);this.cam.setZoom(this.baseZoom());}
+    else{this.cam.startFollow(this.heli,false,.1,.1);this.cam.setZoom(this.baseZoom()*.55);}
     this.stats={map:false,cache:false,turrets:0,tank:false};this.startTime=this.time.now;this.over=false;this.hudT=0;this.miniT=0;this.nearBag=null;this.nearVeh=null;
     ui.start(this);
   }
@@ -71,7 +72,7 @@ export class Play extends Phaser.Scene{
      Altfel Phaser ar redesena zeci de mii de forme la fiecare cadru și jocul ar merge sacadat pe hărțile mari. */
   bakeGround(){
     // desenat cu Canvas 2D într-o singură imagine (max. 2400 px), apoi trimis o dată la placa video
-    const W=this.W,res=Math.min(1,2400/W),S=Math.ceil(W*res),key='groundBake';
+    const W=this.W,res=Math.min(1,(LOWEND?1600:2400)/W),S=Math.ceil(W*res),key='groundBake';
     const list=this.children.list.filter(o=>((o.type==='Graphics'&&!o.noBake)||o.type==='Rectangle')&&o.depth<=2&&o.visible).sort((p,q)=>p.depth-q.depth);
     if(!list.length)return;
     if(this.textures.exists(key))this.textures.remove(key);
@@ -86,6 +87,13 @@ export class Play extends Phaser.Scene{
     this.add.image(0,0,key).setOrigin(0).setScale(1/res).setDepth(1.95);
     for(const o of list)o.destroy();
   }
+  /* dacă jocul merge greu (sub ~45 cadre/s timp de 2 s), coboară calitatea grafică un nivel */
+  watchPerf(delta){const p=this.perf;if(!p||Q.level===0)return;if(p.grace>0){p.grace-=delta/1000;return;}p.t+=delta;p.n++;
+    if(p.t<2000)return;const fps=p.n*1000/p.t;p.t=0;p.n=0;if(fps>=45)return;
+    setQuality(Q.level-1);
+    if(Q.level===1){if(this.cam.postFX)this.cam.postFX.clear();for(const c of this.clouds)c.destroy();this.clouds=[];}
+    else{this.game.scale.setZoom(1);this.game.scale.resize(window.innerWidth,window.innerHeight);this.cam.setZoom(this.baseZoom());}
+    p.grace=1.5;}
   baseZoom(){return clamp(Math.min(this.scale.width,this.scale.height)/DPR/720,.65,1.1)*DPR;}
   /* ---------- generarea hărții ----------
      Totul pornește de la seed (this.rng): același seed + același biom = aceeași hartă. În multiplayer, serverul va trimite seed-ul tuturor.
@@ -299,7 +307,7 @@ export class Play extends Phaser.Scene{
     this.tweens.add({targets:t,y:y-36,alpha:0,duration:1600,ease:'Quad.easeOut',onComplete:()=>t.destroy()});}
   hitSoldier(a,b){let bu=a,sp=b;if(!a.isBullet){bu=b;sp=a;}if(!bu.active)return;const s=sp.soldier;if(!s||s===bu.owner||!s.alive||(s.team&&bu.owner.team===s.team))return;
     s.damage(bu.dmg,bu.owner);if(s.alive&&s.ai&&!s.ai.enemy&&bu.owner.alive&&bu.owner.sprite){s.ai.enemy=bu.owner;s.ai.fireAt=this.time.now+300;}bu.destroy();}
-  playerJump(){const P=this.player;if(P.state!=='heli')return;P.jump(this.heli.x,this.heli.y);this.cam.startFollow(P.sprite,true,.12,.12);}
+  playerJump(){const P=this.player;if(P.state!=='heli')return;P.jump(this.heli.x,this.heli.y);this.cam.startFollow(P.sprite,false,LOWEND?.25:.14,LOWEND?.25:.14);}
   enterTank(P,T=this.tank){P.vehicle=T;T.driver=P;P.dig=null;P.plant=null;P.reloading=false;P.hidden=false;P.sprite.disableBody(false,true);P.sprite.setPosition(T.x,T.y);if(T===this.tank)this.stats.tank=true;this.float(T.x,T.y-40,t(T.kind==='jeep'?'float.jeep':'float.tank'),'#ffe08a');}
   exitTank(P){const T=P.vehicle;if(!T)return;let px=T.x,py=T.y;
     for(let i=0;i<8;i++){const a=T.ang+Math.PI/2+i*Math.PI/4,x=T.x+Math.cos(a)*56,y=T.y+Math.sin(a)*56;
@@ -340,6 +348,7 @@ export class Play extends Phaser.Scene{
       for(const s of this.soldiers){if(!s.alive||s.state!=='ground'||!(s.wet||s.rough)||!vw.contains(s.x,s.y))continue;const v=(s.vehicle?s.vehicle.spr:s.sprite).body.velocity;if(Math.hypot(v.x,v.y)<20)continue;
         if(s.wet&&!this.ice){const c=this.add.circle(s.x,s.y,s.vehicle?26:12).setStrokeStyle(2,0xd6f0fa,.75).setDepth(2);this.tweens.add({targets:c,scale:2.3,alpha:0,duration:700,onComplete:()=>c.destroy()});}
         else if(s.rough){const c=this.add.circle(s.x+(Math.random()-.5)*10,s.y+(Math.random()-.5)*10,s.vehicle?12:6,this.B.rough.line,.7).setDepth(2);this.tweens.add({targets:c,scale:2.4,alpha:0,duration:600,onComplete:()=>c.destroy()});}}}
+    this.watchPerf(this.game.loop.rawDelta);
     for(const c of this.clouds){c.x+=c.vx*dt;c.y+=c.vy*dt;if(c.x>W+700)c.x=-700;if(c.y>W+700)c.y=-700;}
     this.updateZone(dt);this.drawZone();this.drawDig(time);
     const bz=this.baseZoom(),tz=P.state==='heli'?bz*.55:P.state==='air'?bz*(.6+.4*Math.min(1,P.airT/AIR)):P.vehicle?bz*(P.vehicle.kind==='jeep'?.75:.8):bz;
@@ -442,7 +451,7 @@ export class Play extends Phaser.Scene{
     const dps=DPS[Math.min(DPS.length-1,z.phase)];
     for(const s of this.soldiers)if(s.alive&&s.state==='ground'&&Math.hypot(s.x-z.cx,s.y-z.cy)>z.r)s.damage(dps*dt,null,true);
   }
-  drawZone(){
+  drawZone(){if(this.mission){this.zoneG.clear();return;}
     const g=this.zoneG,z=this.zone,R=this.W*2,N=96;g.clear();g.fillStyle(0x2f5fe0,.22);
     for(let i=0;i<N;i++){const a0=i/N*6.2832,a1=(i+1)/N*6.2832,c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1),r=Math.max(0,z.r);
       g.fillTriangle(z.cx+c0*r,z.cy+s0*r,z.cx+c0*R,z.cy+s0*R,z.cx+c1*R,z.cy+s1*R);g.fillTriangle(z.cx+c0*r,z.cy+s0*r,z.cx+c1*R,z.cy+s1*R,z.cx+c1*r,z.cy+s1*r);}

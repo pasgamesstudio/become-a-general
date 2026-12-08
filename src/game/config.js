@@ -32,5 +32,13 @@ export const clamp=Phaser.Math.Clamp;
 export function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 export function shuffle(arr,R){for(let i=arr.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
 /* pixeli reali pe pixel CSS (ecrane fine); plafonat la 2 ca telefoanele să nu încetinească */
-export const DPR=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+/* telefoane și tablete (ecran tactil): mod „ușor” — mai puțini pixeli, fără filtre de culoare pe tot ecranul */
+export const LOWEND=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+/* calitatea grafică se adaptează singură: 2 = tot, 1 = fără filtre și nori, 0 = și rezoluție simplă (1×).
+   Jocul coboară un nivel dacă merge sub ~45 cadre pe secundă și ține minte nivelul în browser. */
+const qRead=()=>{try{const v=parseInt(localStorage.getItem('bag.quality'),10);return v>=0&&v<=2?v:2;}catch(e){return 2;}};
+export const Q={level:qRead()};
+const dprFor=l=>l===0?1:Math.min(LOWEND?1.5:2,Math.max(1,window.devicePixelRatio||1));
+export let DPR=dprFor(Q.level);
+export function setQuality(l){Q.level=l;DPR=dprFor(l);try{localStorage.setItem('bag.quality',String(l));}catch(e){/* fără stocare */}}
 export const BIOME_LIST=['summer','autumn','winter','desert'];
