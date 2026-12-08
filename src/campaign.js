@@ -48,11 +48,11 @@ export function itemState(camp, id) {
 export function bonuses(items = {}) {
   const o = id => owned(items, id) > 0;
   return {
-    medkits: 1 + (o('land') ? 1 : 0) + (o('infirmary') ? 2 : 0),
-    armor: o('infirmary') ? 50 : 0,
+    medkits: 1 + (o('land') ? 1 : 0) + (o('infirmary') ? 2 : 0) + (o('jeep') ? 1 : 0),
+    armor: (o('infirmary') ? 50 : 0) + (o('mg') ? 25 : 0),
     weapon: o('armory') ? 'rifle' : o('barracks') ? 'smg' : null,
-    grenades: o('armory') ? 2 : 0,
-    jeep: o('jeep'), mg: o('mg'), radio: o('radio'),
+    grenades: (o('armory') ? 2 : 0) + (o('jeep') ? 1 : 0) + (o('mg') ? 1 : 0),
+    radio: o('radio'),
     strikes: (o('air') ? 1 : 0) + (o('heliport') ? 1 : 0),
     launcher: o('depot'),
     dmg: 1 + (o('range') ? 0.15 : 0) + 0.03 * owned(items, 'marks'),

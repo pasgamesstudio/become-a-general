@@ -134,7 +134,7 @@ const mName = m => m.designed ? t(`m.${m.level}.name`) : t('m.gen.name', { code:
 const objText = o => t('obj.' + o.t + '.list', { n: o.n, t: o.s ? fmt(o.s) : '' });
 function bonusList(items) {
   const b = bonuses(items), L = [];
-  if (b.weapon) L.push(t('bonus.' + b.weapon)); if (b.launcher) L.push(t('bonus.launcher')); if (b.jeep) L.push(t(b.mg ? 'bonus.mg' : 'bonus.jeep'));
+  if (b.weapon) L.push(t('bonus.' + b.weapon)); if (b.launcher) L.push(t('bonus.launcher')); if (b.grenades) L.push(t('bonus.nades', { n: b.grenades }));
   if (b.medkits) L.push(t('bonus.med', { n: b.medkits })); if (b.armor) L.push(t('bonus.armor')); if (b.radio) L.push(t('bonus.radio'));
   if (b.strikes) L.push(t('bonus.strikes', { n: b.strikes })); if (b.hp > 100) L.push(t('bonus.hp', { n: b.hp })); if (b.dmg > 1) L.push(t('bonus.dmg', { n: Math.round((b.dmg - 1) * 100) }));
   return L;

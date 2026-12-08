@@ -64,7 +64,6 @@ export const MissionMixin = {
     P.maxHp = P.hp = b.hp || 100; P.dmgMul = b.dmg || 1; P.armor = b.armor || 0; P.medkits = b.medkits || 0; P.grenades = b.grenades || 0; P.strikes = b.strikes || 0;
     if (b.weapon) P.take([{ type: 'weapon', id: b.weapon, ammo: b.weapon === 'rifle' ? 120 : 150 }]);
     if (b.launcher) { P.take([{ type: 'weapon', id: 'javelin', ammo: 2 }]); P.cur = P.weapons[1] ? 1 : 0; }
-    if (b.jeep) { const a = Math.atan2(W / 2 - st.y, W / 2 - st.x), j = this.spot(st.x + Math.cos(a + 1.4) * 70, st.y + Math.sin(a + 1.4) * 70, 40); this.jeep = new Vehicle(this, j.x, j.y, 'jeep', { mg: b.mg, ang: a }); }
     this.extract = { x: st.x, y: st.y, r: 120 };
     this.add.circle(st.x, st.y, 120).setStrokeStyle(3, 0x8dff8a, .55).setDepth(1.6);
 
@@ -152,7 +151,6 @@ export const MissionMixin = {
     const wid = o.w || M.wp[Math.floor(R() * M.wp.length)];
     if (wid !== 'pistol') { const w = mkWeapon(wid); w.reserve = w.magSize * 6; s.weapons[1] = w; s.cur = 1; }
     if (R() < .06 * M.diff) s.grenades = 1;
-    if (this.jeep && !o.cmd && R() < .22) s.weapons[2] = { ...mkWeapon('javelin'), mag: 1, reserve: 2 };   // lansator: îl folosesc doar împotriva jeep-ului
     s.dmgMul = .5 + .3 * M.diff;   // gloanțele inamicilor lovesc mai slab la începutul campaniei
     if (o.hp) s.hp = s.maxHp = o.hp;
     if (o.armor) s.armor = o.armor;

@@ -37,7 +37,7 @@ export const LightMixin = {
     this.lCone = this.make.image({ key: 'lightCone', add: false }).setOrigin(0, .5);
     // lumini fixe: felinar în fiecare sat, reflectoare la colțurile bazei, ferestre în case
     this.lamps = [];
-    for (const v of this.villages) this.lamps.push({ x: v.x, y: v.y, r: 210, a: .95, flick: true });
+    for (const v of this.villages) { this.lamps.push({ x: v.x, y: v.y, r: 210, a: .95, flick: true }); if (this.textures.exists('spr_prop_lantern')) this.add.image(v.x, v.y, 'spr_prop_lantern').setScale(.45).setDepth(6); }
     const B = this.base; if (B) for (const [x, y] of [[B.x, B.y], [B.right, B.y], [B.x, B.bottom], [B.right, B.bottom]]) this.lamps.push({ x, y, r: 230, a: .9 });
     for (const h of this.houses) if (Math.random() < .7) this.lamps.push({ x: h.centerX, y: h.centerY, r: Math.min(h.width, h.height) * .75, a: .55 });
   },

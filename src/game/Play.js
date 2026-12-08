@@ -20,7 +20,10 @@ const TILE=256;   // câți pixeli de hartă acoperă o textură de 512 px
 export class Play extends Phaser.Scene{
   preload(){for(const [k,f] of Object.entries(REAL))if(!this.textures.exists('real_'+k))this.load.image('real_'+k,f);
     // desene pentru soldați, pietre și lăzi (public/sprites); dacă lipsesc, rămân cele desenate din cod
-    for(const k of ['player','bot','enemy','officer','dead','rock','crate','crateOpen'])if(!this.textures.exists('spr_'+k))this.load.image('spr_'+k,'sprites/'+k+'.png');}
+    const SP=['dead','rock','crate','crateOpen','box','boxOpen','boxDrop'];for(const k of ['player','bot','enemy','officer'])SP.push(k,k+'_w0',k+'_w1');
+    for(const [p,n] of [['tree_s',6],['tree_a',8],['tree_w',6],['rug',12],['bed',14]])for(let i=0;i<n;i++)SP.push(p+i);
+    for(const k of ['plant0','plant1','plant2','plant3','books','lantern','lamp','globe','chest2'])SP.push('prop_'+k);
+    for(const k of SP)if(!this.textures.exists('spr_'+k))this.load.image('spr_'+k,'sprites/'+k+'.png');}
   constructor(){super('play');}
   init(d){this.mission=d.mission?{...d.mission,objs:d.mission.objs.map(o=>({...o}))}:null;this.bonus=d.bonus||null;if(this.mission){d={...d,size:this.mission.size,seed:this.mission.seed,biome:this.mission.biome};}
     this.sizeKey=d.size||'medie';this.seed=d.seed??((Math.random()*2147483647)|0);
@@ -121,6 +124,9 @@ export class Play extends Phaser.Scene{
     if(Q.level===1){if(this.cam.postFX)this.cam.postFX.clear();for(const c of this.clouds)c.destroy();this.clouds=[];}
     else{this.game.scale.setZoom(1);this.game.scale.resize(window.innerWidth,window.innerHeight);this.cam.setZoom(this.baseZoom());}
     p.grace=1.5;}
+  treeSet(){const p={summer:['tree_s',6],autumn:['tree_a',8],winter:['tree_w',6]}[this.biome];if(!p||!this.textures.exists('spr_'+p[0]+'0'))return null;
+    if(!this._ts){this._ts=[];for(let i=0;i<p[1];i++)if(this.textures.exists('spr_'+p[0]+i))this._ts.push('spr_'+p[0]+i);}return this._ts;}
+  boxKey(k){return this.textures.exists('spr_'+k)?'spr_'+k:null;}
   crateOpenKey(){return this.textures.exists('spr_crateOpen')?'spr_crateOpen':'crateOpen';}
   baseZoom(){return clamp(Math.min(this.scale.width,this.scale.height)/DPR/720,.65,1.1)*DPR;}
   /* ---------- generarea hărții ----------
@@ -210,9 +216,9 @@ export class Play extends Phaser.Scene{
     this.drawTerrain();
     H.forEach(r=>this.makeHouse(r));this.makeBase(BR);
     const all=[...H,BR],free=(x,y,m)=>!this.wetNear(x,y,Math.max(m,26))&&!this.near(this.rg,x,y,Math.max(m*.7,20))&&!this.near(this.sg,x,y,8)&&!all.some(h=>x>h.x-m&&x<h.right+m&&y>h.y-m&&y<h.bottom+m),rnd=()=>60+R()*(W-120);
-    for(let i=0,k=W*W/42000*B.trees|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,45))continue;const tk='tree'+(R()*3|0)+'@'+b;this.add.image(x+12,y+15,tk).setScale(K*1.08).setTint(0x000000).setAlpha(.26).setDepth(3);const t=this.physics.add.staticImage(x,y,tk).setScale(K).refreshBody().setDepth(20).setAlpha(.94);this.fxSway(t,1.4);t.body.setCircle(11,29,29);this.solids.push(t);}
+    for(let i=0,k=W*W/42000*B.trees|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,45))continue;const ts=this.treeSet(),tk=ts?ts[R()*ts.length|0]:'tree'+(R()*3|0)+'@'+b,sc=ts?K*(1+R()*.3):K,rot=ts?R()*6.283:0;this.add.image(x+12,y+15,tk).setScale(sc*1.06).setRotation(rot).setTint(0x000000).setAlpha(.3).setDepth(3);const t=this.physics.add.staticImage(x,y,tk).setScale(sc).setRotation(rot).refreshBody().setDepth(20).setAlpha(ts?1:.94);this.fxSway(t,1.4);t.body.setCircle(11,t.displayWidth/2-11,t.displayHeight/2-11);this.solids.push(t);}
     for(let i=0,k=W*W/140000|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,30))continue;const ra=this.textures.exists('spr_rock'),r=this.physics.add.staticImage(x,y,ra?'spr_rock':'rock@'+b).setScale(K).refreshBody().setDepth(5);if(ra){r.setRotation(R()*6.283);if(b==='winter')r.setTint(0xe6ecf2);else if(b==='desert')r.setTint(0xf0dcb8);r.body.setCircle(17,r.displayWidth/2-17,r.displayHeight/2-17);}else r.body.setCircle(14,6,2);this.solids.push(r);}
-    for(let i=0,k=W*W/90000*B.bushes|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20)){const bu=this.add.image(x,y,'bush@'+b).setScale(K).setDepth(19).setAlpha(.92).setRotation(R()*6.283);this.fxSway(bu,2.5);}}
+    for(let i=0,k=W*W/90000*B.bushes|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20)){const ts=this.treeSet(),bu=ts?this.add.image(x,y,ts[R()*ts.length|0]).setScale(K*(.4+R()*.15)).setDepth(19).setRotation(R()*6.283):this.add.image(x,y,'bush@'+b).setScale(K).setDepth(19).setAlpha(.92).setRotation(R()*6.283);this.fxSway(bu,2.5);}}
     for(let i=0,k=W*W/380000|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20))this.addBag(x,y,genLoot(R));}
     // lăzi militare cu lansator de rachete (2 rachete), împrăștiate pe hartă
     for(let i=0,k=this.mission?1:{mica:3,medie:5,mare:8}[this.sizeKey],tries=0;i<k&&tries<400;tries++){const x=rnd(),y=rnd();if(!free(x,y,40)||this.nearBase(x,y))continue;const it=[{type:'weapon',id:'javelin',ammo:2}];if(R()<.4)it.push({type:'grenade',n:1});this.addBag(x,y,it,'crate');i++;}
@@ -269,11 +275,16 @@ export class Play extends Phaser.Scene{
     // scânduri de lungimi diferite, cu nuanțe
     for(let y=r.y,row=0;y<r.bottom;y+=14,row++){let x=r.x-(row%3)*30;while(x<r.right){const L=60+rnd()*70,x0=Math.max(x,r.x),x1=Math.min(x+L,r.right);g.fillStyle(rnd()<.5?0x000000:0xffffff,.05+rnd()*.05);g.fillRect(x0,y,x1-x0,Math.min(14,r.bottom-y));g.lineStyle(1,0x3d2c18,.35);g.lineBetween(x1,y,x1,Math.min(y+14,r.bottom));x+=L;}g.lineStyle(1,0x3d2c18,.4);g.lineBetween(r.x,y,r.right,y);}
     // covor, masă cu scaune, pat (doar decor)
-    const rx=r.x+30+rnd()*(r.width-150),ry=r.y+30+rnd()*(r.height-120),rc=[0x7a2e24,0x2e4a6a,0x5a6a2e][rnd()*3|0];
-    g.fillStyle(rc,.85);g.fillRect(rx,ry,90,60);g.lineStyle(3,0xd8c38f,.5);g.strokeRect(rx+6,ry+6,78,48);
+    const art=this.textures.exists('spr_rug0');
+    const rx=r.x+40+rnd()*(r.width-190),ry=r.y+40+rnd()*(r.height-150),rc=[0x7a2e24,0x2e4a6a,0x5a6a2e][rnd()*3|0];
+    if(art){const ri=rnd()*12|0;this.add.image(rx+50,ry+34,'spr_rug'+ri).setScale(K*(ri===4||ri===5?.8:.9)).setRotation(rnd()<.5?0:Math.PI/2*(ri===4||ri===5?1:0)).setDepth(1.96);}
+    else{g.fillStyle(rc,.85);g.fillRect(rx,ry,90,60);g.lineStyle(3,0xd8c38f,.5);g.strokeRect(rx+6,ry+6,78,48);}
     const tx=r.right-70-rnd()*40,ty=r.y+40+rnd()*(r.height-90);g.fillStyle(0x000000,.25);g.fillRect(tx+4,ty+5,40,28);g.fillStyle(0x5c3b1e);g.fillRect(tx,ty,40,28);g.fillStyle(0x7a5230);g.fillRect(tx+2,ty+2,36,6);
     g.fillStyle(0x4a3018);g.fillRect(tx-12,ty+8,9,12);g.fillRect(tx+43,ty+8,9,12);
-    if(r.width>220){const bx=r.x+24,by=r.bottom-60;g.fillStyle(0x000000,.25);g.fillRect(bx+4,by+5,56,34);g.fillStyle(0x6a4a2a);g.fillRect(bx,by,56,34);g.fillStyle(0xd9d2bf);g.fillRect(bx+3,by+3,50,28);g.fillStyle(0xeeeae0);g.fillRect(bx+40,by+6,11,22);g.fillStyle(0x6a7a8a);g.fillRect(bx+3,by+3,30,28);}
+    if(r.width>220){const bx=r.x+24,by=r.bottom-60;
+      if(art){const bi=rnd()*14|0,bd=this.add.image(0,0,'spr_bed'+bi).setScale(K*.95).setRotation(-Math.PI/2).setDepth(1.97);bd.setPosition(r.x+20+bd.displayHeight/2,r.bottom-20-bd.displayWidth/2);}
+      else{g.fillStyle(0x000000,.25);g.fillRect(bx+4,by+5,56,34);g.fillStyle(0x6a4a2a);g.fillRect(bx,by,56,34);g.fillStyle(0xd9d2bf);g.fillRect(bx+3,by+3,50,28);g.fillStyle(0xeeeae0);g.fillRect(bx+40,by+6,11,22);g.fillStyle(0x6a7a8a);g.fillRect(bx+3,by+3,30,28);}}
+    if(art){const P=['plant0','plant1','plant2','plant3','books','lamp','globe','chest2'];for(let i=0,k=1+rnd()*2|0;i<k;i++){const cx=rnd()<.5?r.x+28:r.right-28,cy=rnd()<.5?r.y+28:r.bottom-28;this.add.image(cx,cy,'spr_prop_'+P[rnd()*P.length|0]).setScale(K*.85).setDepth(1.97);}}
     const sides=['t','b','l','r'];this.walls(r,16,62,new Set([sides[R()*4|0],sides[R()*4|0]]),this.biome==='desert'?0x7a5c3a:0x433f37);
     for(let i=0,k=1+R()*3|0;i<k;i++)this.addBag(r.x+34+R()*(r.width-68),r.y+34+R()*(r.height-68),genLoot(R));
   }
@@ -293,10 +304,10 @@ export class Play extends Phaser.Scene{
   }
   addWall(x,y,w,h,color,fence){if(w<4||h<4)return;this.add.rectangle(x+w/2+4,y+h/2+5,w,h,0x000000,.28).setDepth(5.9);const o=this.add.rectangle(x+w/2,y+h/2,w,h,color).setStrokeStyle(2,0x24221d).setDepth(6);this.add.rectangle(x+w/2,y+h/2,Math.max(1,w-5),Math.max(1,h-5)).setStrokeStyle(1,0xffffff,.13).setDepth(6.1);this.physics.add.existing(o,true);if(fence){this.fences.push(o);return;}this.solids.push(o);this.wallRects.push(new Phaser.Geom.Rectangle(x,y,w,h));}
   /* kind: true = geanta lăsată de un soldat mort, 'crate' = ladă militară cu lansator de rachete, altfel geantă obișnuită */
-  addBag(x,y,items,drop){const crate=drop==='crate';this.bags.push({x,y,items,empty:false,opened:false,crate,spr:this.add.image(x,y,crate?(this.textures.exists('spr_crate')?'spr_crate':'crate'):drop?'dropBag':'bag').setScale(K).setDepth(4)});}
+  addBag(x,y,items,drop){const crate=drop==='crate';this.bags.push({x,y,items,empty:false,opened:false,crate,spr:this.add.image(x,y,crate?(this.textures.exists('spr_crate')?'spr_crate':'crate'):drop?(this.boxKey('boxDrop')||'dropBag'):(this.boxKey('box')||'bag')).setScale(!crate&&this.boxKey('box')?K*(drop?.75:.7):K).setRotation(!crate&&this.boxKey('box')?(Math.random()-.5)*.6:0).setDepth(4)});}
   nearestBag(x,y,max,bot){let best=null,bd=max;for(const b of this.bags){if(b.empty||(bot&&bot.ai.seen.has(b)))continue;const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b;}}return best;}
   openBag(s,b){const res=s.take(b.items);b.items=res.left;if(!s.isPlayer)s.ai.seen.add(b);
-    b.opened=true;if(b.items.length)b.spr.setTexture(b.crate?this.crateOpenKey():'bagOpen');else{b.spr.setTexture(b.crate?this.crateOpenKey():'bagEmpty').setAlpha(.55);b.empty=true;}
+    b.opened=true;const bo=this.boxKey('boxOpen');if(b.items.length)b.spr.setTexture(b.crate?this.crateOpenKey():bo||'bagOpen');else{b.spr.setTexture(b.crate?this.crateOpenKey():bo||'bagEmpty').setAlpha(.55);b.empty=true;}
     if(s.isPlayer){res.labels.forEach((l,i)=>this.float(s.x,s.y-26-i*18,l,'#ffe08a'));if(!res.labels.length)this.float(s.x,s.y-26,t('float.nothing'),'#ddd');}}
   randomInZone(x,y){const z=this.zone,W=this.W;
     for(let i=0;i<8;i++){const a=Math.random()*6.283,d=200+Math.random()*500,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(px>60&&py>60&&px<W-60&&py<W-60&&!this.nearBase(px,py)&&Math.hypot(px-z.cx,py-z.cy)<z.r*.85)return{x:px,y:py};}
