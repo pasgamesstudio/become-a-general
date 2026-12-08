@@ -25,11 +25,12 @@ export const ScopeMixin = {
       cv.addEventListener('pointermove', e => { if (!this.scoped) return; if (document.pointerLockElement === cv) { this.scopeTurn(e.movementX, e.movementY); return; } if (!drag) return; this.scopeTurn(-(e.clientX - drag.x) * 1.4, -(e.clientY - drag.y) * 1.4); drag = { x: e.clientX, y: e.clientY }; });
       cv.addEventListener('pointerup', () => { drag = null; });
       cv.addEventListener('contextmenu', e => e.preventDefault());
+      cv.addEventListener('wheel', e => { if (!this.scoped) return; e.preventDefault(); this.scopeSetZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
       cv.addEventListener('click', () => { if (this.scoped && !this.touchScope && cv.requestPointerLock && document.pointerLockElement !== cv) cv.requestPointerLock(); });
       wrap.querySelector('.sc-fire').addEventListener('pointerdown', e => { e.preventDefault(); this.scopeFire(); });
-      wrap.querySelector('.sc-zoom').addEventListener('click', e => { this.scopeZoom = this.scopeZoom >= 8 ? 2 : this.scopeZoom * 2; e.target.textContent = this.scopeZoom + 'x'; });
+      wrap.querySelector('.sc-zoom').addEventListener('click', () => this.scopeSetZoom(this.scopeZoom >= 8 ? -2 : 1));
       wrap.querySelector('.sc-exit').addEventListener('click', () => this.scopeClose());
-      window.addEventListener('keydown', e => { const s = this._scopeScene; if (!s || !s.sys || !s.sys.isActive()) return; if (e.code === 'KeyZ') s.scopeToggle(); else if (s.scoped && e.code === 'Space') { e.preventDefault(); s.scopeFire(); } else if (s.scoped && e.code === 'Escape') s.scopeClose(); });
+      window.addEventListener('keydown', e => { const s = this._scopeScene; if (!s || !s.sys || !s.sys.isActive()) return; if (e.code === 'KeyZ') s.scopeToggle(); else if (s.scoped && e.code === 'Space') { e.preventDefault(); s.scopeFire(); } else if (s.scoped && e.code === 'Escape') s.scopeClose(); else if (s.scoped && (e.code === 'KeyX' || e.code === 'Equal' || e.code === 'NumpadAdd')) s.scopeSetZoom(1); else if (s.scoped && (e.code === 'Minus' || e.code === 'NumpadSubtract')) s.scopeSetZoom(-1); });
       document.addEventListener('pointerlockchange', () => { const s = this._scopeScene; if (s && s.scoped && !s.touchScope && document.pointerLockElement !== cv) s.scopeClose(); });
       this.game.canvas.addEventListener('contextmenu', e => e.preventDefault());
     }
@@ -59,6 +60,7 @@ export const ScopeMixin = {
     this.scopePitch = Math.max(-.6, Math.min(.6, this.scopePitch - dy * f / this._scopeCv.width * .9));
     if (this.player) this.player.sprite.setRotation(this.scopeYaw);
   },
+  scopeSetZoom(d) { const L = [2, 4, 8]; let i = L.indexOf(this.scopeZoom); if (i < 0) i = 0; i = Math.max(0, Math.min(2, d === -2 ? 0 : i + d)); this.scopeZoom = L[i]; const b = this._scopeEl && this._scopeEl.querySelector('.sc-zoom'); if (b) b.textContent = this.scopeZoom + 'x'; },
   scopeFov() { return 1.1 / this.scopeZoom; },
 
   // grilă fină cu pereții (10 px), pentru razele lunetei
