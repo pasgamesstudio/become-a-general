@@ -1,7 +1,7 @@
 {
   "name": "become-a-general",
   "private": true,
-  "version": "0.10.1",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,8 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "^5.3.1",
-    "@fontsource/black-ops-one": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "phaser": "3.90.0"
   },

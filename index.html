@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Become a General</title>
 <meta name="description" content="Top-down battle royale in the browser: jump from the helicopter, find weapons and a secret map, steal the tank and rise from Private to General.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="game"></div>
@@ -20,22 +20,6 @@
     </div>
     <h1>Become a General</h1>
     <p class="sub" data-i18n="menu.tagline"></p>
-    <div class="modes" role="tablist">
-      <button role="tab" data-mode="camp" data-i18n="mode.camp"></button><button role="tab" data-mode="br" data-i18n="mode.br"></button>
-    </div>
-    <section id="campPanel" class="campp">
-      <div class="brief">
-        <div class="bhead"><b id="mLevel"></b><span class="money" id="mMoney"></span></div>
-        <h3 id="mName"></h3>
-        <p id="mBrief"></p>
-        <ul class="objs" id="mObjs"></ul>
-        <p class="note" id="mReward"></p>
-        <p class="note" id="mBonus"></p>
-      </div>
-      <button class="go" id="startCamp" data-i18n="camp.start"></button>
-      <button class="go alt" id="openHq" data-i18n="camp.hq"></button>
-    </section>
-    <section id="brPanel" hidden>
     <p class="lbl" data-i18n="menu.chooseMap"></p>
     <div class="sizes">
       <button class="sz" data-s="mica" aria-pressed="false"><b data-i18n="size.mica"></b><span data-i18n="size.mica.d"></span></button>
@@ -51,17 +35,13 @@
       <button class="bm" data-b="desert" aria-pressed="false"><i class="sw d"></i><span data-i18n="biome.desert"></span></button>
     </div>
     <button class="go" id="start" data-i18n="menu.start"></button>
-    </section>
     <div class="row2"><button class="go alt" id="openProfile" data-i18n="menu.profile"></button><button class="go alt" id="openLb" data-i18n="menu.leaderboard"></button></div>
     <div class="keys">
       <div data-i18n-html="keys.jump"></div><div data-i18n-html="keys.move"></div><div data-i18n-html="keys.aim"></div>
       <div data-i18n-html="keys.use"></div><div data-i18n-html="keys.dig"></div><div data-i18n-html="keys.nade"></div>
-      <div data-i18n-html="keys.switch"></div><div data-i18n-html="keys.misc"></div><div data-i18n-html="keys.air"></div><div data-i18n-html="keys.pause"></div>
+      <div data-i18n-html="keys.switch"></div><div data-i18n-html="keys.misc"></div><div data-i18n-html="keys.pause"></div>
     </div>
     <p class="note" data-i18n="menu.note"></p>
-    <p class="note tnote" data-i18n="menu.touchNote"></p>
-    <nav class="legalnav"><button type="button" data-legal="privacy" data-i18n="legal.privacy"></button><button type="button" data-legal="terms" data-i18n="legal.terms"></button><button type="button" data-legal="credits" data-i18n="legal.credits"></button></nav>
-    <p class="ver" id="ver"></p>
   </div>
 </div>
 
@@ -69,11 +49,9 @@
 <div id="hud" hidden>
   <div class="tl">
     <button id="pauseBtn" data-i18n-aria="hud.pause">II</button>
-    <div class="panel"><div><b id="alive">0</b> <span id="aliveL"></span></div><div><b id="kills">0</b> <span data-i18n="hud.kills"></span></div></div>
+    <div class="panel"><div><b id="alive">0</b> <span data-i18n="hud.alive"></span></div><div><b id="kills">0</b> <span data-i18n="hud.kills"></span></div></div>
   </div>
   <div id="msg"></div>
-  <div class="panel objp" id="obj" hidden><b id="objT"></b><ul id="objL"></ul></div>
-  <button id="airBtn" data-act="air" hidden><b>B</b><span data-i18n="tc.air"></span> <em id="airN"></em></button>
   <div class="tr"><canvas id="mini" width="160" height="160" data-i18n-aria="hud.minimap"></canvas><div id="feed"></div></div>
   <div class="bl panel">
     <div class="bar"><i id="hpb"></i><span id="hpt">100</span></div>
@@ -84,23 +62,6 @@
   <div class="bc"><div class="slot" id="s0"></div><div class="slot" id="s1"></div><div class="slot" id="s2"></div></div>
   <div id="prompt" hidden></div>
   <button id="jump" hidden data-i18n="hud.jump"></button>
-  <!-- controale pentru telefon -->
-  <div id="touch">
-    <div class="stick" id="stickL"><i></i><span data-i18n="tc.move"></span></div>
-    <div class="stick" id="stickR"><i></i><span data-i18n="tc.aim"></span></div>
-    <div class="tacts">
-      <button data-act="use"><b>E</b><span data-i18n="tc.use"></span></button>
-      <button data-act="dig"><b>F</b><span data-i18n="tc.dig"></span></button>
-      <button data-act="nade"><b>G</b><span data-i18n="tc.nade"></span></button>
-    </div>
-    <div class="tsmall">
-      <button data-act="reload"><b>↻</b><span data-i18n="tc.reload"></span></button>
-      <button data-act="swap"><b>⇄</b><span data-i18n="tc.swap"></span></button>
-      <button data-act="heal"><b>✚</b><span data-i18n="tc.heal"></span></button>
-    </div>
-    <p class="tapHint" data-i18n="tc.tapHint"></p>
-    <p class="rotate" data-i18n="tc.rotate"></p>
-  </div>
 </div>
 
 <!-- PAUZĂ -->
@@ -119,13 +80,12 @@
       <h3 data-i18n="end.xpTitle"></h3>
       <ul id="xpLines"></ul>
       <div class="xptotal"><span data-i18n="end.total"></span><b id="xpTotal"></b></div>
-      <div class="xptotal moneyrow" id="endMoneyRow" hidden><span data-i18n="end.money"></span><b id="endMoney"></b></div>
       <div class="promo" id="promo" hidden></div>
       <div class="rankrow"><span id="endIns"></span><div class="rankmeta"><b id="endRank"></b><i class="xpbar big"><i id="endBar"></i></i><small id="endNext"></small></div></div>
       <p class="note" id="endNote"></p>
     </section>
     <p class="note mapinfo" id="endMap"></p>
-    <button class="go" id="again" data-i18n="end.again"></button><button class="go alt" id="toHq" data-i18n="camp.hq" hidden></button><button class="go alt" id="toMenu" data-i18n="end.menu"></button></div>
+    <button class="go" id="again" data-i18n="end.again"></button><button class="go alt" id="toMenu" data-i18n="end.menu"></button></div>
 </div>
 
 <!-- PROFIL -->
@@ -143,17 +103,11 @@
     <section class="acct">
       <h3 data-i18n="acc.title"></h3>
       <p id="accText"></p>
-      <form id="emailForm" hidden><div class="inrow"><input id="emailIn" type="email" required data-i18n-ph="acc.emailPh" autocomplete="email"></div>
-        <label class="agecheck"><input type="checkbox" id="ageOk"> <span data-i18n="acc.age"></span></label></form>
+      <form id="emailForm" class="inrow" hidden><input id="emailIn" type="email" required data-i18n-ph="acc.emailPh" autocomplete="email"></form>
       <div class="row2" id="accBtns"></div>
       <small id="accMsg"></small>
     </section>
     <details class="ladder"><summary data-i18n="prof.ladder"></summary><ol id="ladder"></ol></details>
-    <section class="danger">
-      <button type="button" class="go alt dangerbtn" id="delAcc" data-i18n="acc.delete"></button>
-      <small id="delMsg"></small>
-      <nav class="legalnav"><button type="button" data-legal="privacy" data-i18n="legal.privacy"></button><button type="button" data-legal="terms" data-i18n="legal.terms"></button><button type="button" data-legal="credits" data-i18n="legal.credits"></button></nav>
-    </section>
   </div>
 </div>
 
@@ -168,28 +122,6 @@
     </div>
     <div class="lbwrap"><table class="lbt"><thead><tr><th>#</th><th data-i18n="lb.player"></th><th id="lbV" class="num"></th></tr></thead><tbody id="lbBody"></tbody></table></div>
     <p class="note" id="lbNote"></p>
-  </div>
-</div>
-
-<!-- CARTIER GENERAL ȘI MAGAZIN -->
-<div class="ov top" id="hq" hidden>
-  <div class="card wide">
-    <button class="x" data-close="hq" data-i18n-aria="prof.close">×</button>
-    <h2 data-i18n="hq.title"></h2>
-    <div class="hqtop"><span class="money big" id="hqMoney"></span><small id="hqLevel"></small></div>
-    <div class="hqart" id="hqArt"></div>
-    <ul class="shop" id="shop"></ul>
-    <p class="note" id="hqMsg"></p>
-  </div>
-</div>
-
-<!-- PAGINI LEGALE -->
-<div class="ov top" id="legal" hidden>
-  <div class="card">
-    <button class="x" data-close="legal" data-i18n-aria="prof.close">×</button>
-    <h2 data-i18n="legal.title"></h2>
-    <div class="tabs" role="tablist"><button role="tab" data-ltab="privacy" data-i18n="legal.privacy"></button><button role="tab" data-ltab="terms" data-i18n="legal.terms"></button><button role="tab" data-ltab="credits" data-i18n="legal.credits"></button></div>
-    <div class="legaltext" id="legalText"></div>
   </div>
 </div>
 
