@@ -27,6 +27,7 @@ export class Play extends Phaser.Scene{
     this.player=new Soldier(this,true,this.playerName,this.mission?{team:'p'}:{});
     if(this.mission){this.start=this.edgeSpot();this.setupMission();}
     else{const cs=Phaser.Utils.Array.Shuffle(CALLSIGNS.slice());for(let i=0;i<this.cfg.bots;i++)new Soldier(this,false,cs[i%cs.length]+(i>=cs.length?' '+(i+1):''));}
+    this.bakeGround();
     this.total=this.soldiers.length;
     const R=(a,b)=>a.isRocket?a:b,B=(a,b)=>a.isBullet?a:b;
     for(const V of this.vehicles)this.wireVehicle(V);
@@ -66,6 +67,17 @@ export class Play extends Phaser.Scene{
     this.physics.add.collider(V.spr,this.solids);this.physics.add.collider(V.spr,this.fences);
     this.physics.add.overlap(this.bullets,V.spr,(a,b)=>{const bu=B(a,b);if(!bu.active||bu.owner===V.driver||bu.owner===V||(V.team&&bu.owner.team===V.team))return;V.damage(bu.dmg*(V.kind==='jeep'?.5:.15),bu.owner);this.spark(bu.x,bu.y);bu.destroy();});
     this.physics.add.overlap(this.rockets,V.spr,(a,b)=>{const r=R(a,b);if(r.ownerTank!==V&&r.owner!==V.driver)this.boomRocket(r);});}
+  /* Terenul (pete, nisip, apă, drumuri, podele, poduri) e desenat o singură dată în câteva texturi mari.
+     Altfel Phaser ar redesena zeci de mii de forme la fiecare cadru și jocul ar merge sacadat pe hărțile mari. */
+  bakeGround(){
+    const W=this.W,res=Math.min(1,2400/W),CH=1024,n=Math.ceil(W/CH);
+    const list=this.children.list.filter(o=>((o.type==='Graphics'&&!o.noBake)||o.type==='Rectangle')&&o.depth<=2&&o.visible).sort((a,b)=>a.depth-b.depth);
+    if(!list.length)return;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const cx=i*CH,cy=j*CH,sz=Math.ceil(Math.min(CH,W-cx,W-cy>0?CH:CH)*res);
+      const rt=this.add.renderTexture(cx,cy,Math.ceil(CH*res),Math.ceil(CH*res)).setOrigin(0).setScale(1/res).setDepth(1.95);
+      for(const o of list){const x=o.x,y=o.y,sx=o.scaleX,sy=o.scaleY;o.setScale(sx*res,sy*res).setPosition((x-cx)*res,(y-cy)*res);rt.draw(o);o.setScale(sx,sy).setPosition(x,y);}}
+    for(const o of list)o.destroy();
+  }
   baseZoom(){return clamp(Math.min(this.scale.width,this.scale.height)/DPR/720,.65,1.1)*DPR;}
   /* ---------- generarea hărții ----------
      Totul pornește de la seed (this.rng): același seed + același biom = aceeași hartă. În multiplayer, serverul va trimite seed-ul tuturor.
@@ -178,7 +190,7 @@ export class Play extends Phaser.Scene{
     g.fillStyle(B.bank[1]);for(const c of circ)g.fillCircle(c.x,c.y,c.r+6);
     g.fillStyle(B.water[0]);for(const c of circ)g.fillCircle(c.x,c.y,c.r);
     g.fillStyle(B.water[1],.85);for(const c of circ)g.fillCircle(c.x,c.y,c.r*.62);
-    const w2=this.add.graphics().setDepth(1);
+    const w2=this.add.graphics().setDepth(1);w2.noBake=true;   // valurile apei clipesc: rămân desenate separat
     if(this.ice){w2.lineStyle(1.5,0xffffff,.8);circ.forEach((c,i)=>{if(i%2)return;let x=c.x+(rnd()-.5)*c.r,y=c.y+(rnd()-.5)*c.r;w2.beginPath();w2.moveTo(x,y);for(let k=0;k<3;k++){x+=(rnd()-.5)*30;y+=(rnd()-.5)*30;w2.lineTo(x,y);}w2.strokePath();});}
     else{w2.lineStyle(2,0xbfe6f5,.55);circ.forEach((c,i)=>{if(i%2)return;const a=rnd()*TAU,d=rnd()*c.r*.6;w2.beginPath();w2.arc(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,9+rnd()*8,Math.PI*1.1,Math.PI*1.9);w2.strokePath();});
       this.tweens.add({targets:w2,alpha:.25,duration:1800,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
