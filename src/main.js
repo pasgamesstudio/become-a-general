@@ -308,7 +308,7 @@ function renderXP(s, res) {
 
 /* ---------- pornire ---------- */
 initTouch();
-$('ver').textContent = 'v' + pkg.version;   // versiunea jocului: așa verifici că site-ul s-a actualizat
+{ const v = $('ver'); if (v) v.textContent = 'v' + pkg.version; }   // versiunea jocului: așa verifici că site-ul s-a actualizat
 setLang(getLang());
 renderLang();
 be.onProfile(() => { renderChip(); if (!$('profile').hidden) renderProfile(); });
