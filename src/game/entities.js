@@ -49,10 +49,10 @@ export class Soldier{
   constructor(sc,isPlayer,name,o={}){
     Object.assign(this,{sc,isPlayer,name,team:o.team||null,maxHp:100,dmgMul:1,hp:100,armor:0,alive:true,state:'heli',kills:0,medkits:0,grenades:0,cur:0,lastShot:0,reloading:false,reloadUntil:0,vx:0,vy:0,airT:0,landedAt:0,lastHit:-9999,lastAttacker:null,hidden:false,still:0,vehicle:null,dig:null});
     this.weapons=[mkWeapon('pistol'),null,null];
-    let tk=o.tex||(isPlayer?'player':'bot');if(!sc.textures.exists('spr_'+tk)&&!sc.textures.exists(tk))tk='bot';this.art=sc.textures.exists('spr_'+tk);this.tk=tk;this.walk=this.art&&sc.textures.exists('spr_'+tk+'_w0');   // desen nou (imagine) dacă s-a încărcat, altfel cel din cod
+    let tk=o.tex||(isPlayer?'player':'bot');if(!sc.textures.exists('spr_'+tk)&&!sc.textures.exists(tk))tk='bot';this.art=sc.textures.exists('spr_'+tk);this.tk=tk;this.walk=this.art&&sc.textures.exists('spr_'+tk+'_w7');   // desen nou (imagine) dacă s-a încărcat, altfel cel din cod
     this.sprite=sc.physics.add.image(0,0,this.art?'spr_'+tk:tk).setDepth(isPlayer?11:10);
     this.sprite.soldier=this;{const fw=this.sprite.frame.realWidth,fh=this.sprite.frame.realHeight,r=13*TS;this.sprite.body.setCircle(r,fw/2-r,fh/2-r);}
-    this.mz=this.art?50:28;this.mp=this.art?5:0;   // unde e gura țevii față de centrul soldatului
+    this.mz=this.art?62:28;this.mp=0;   // unde e gura țevii față de centrul soldatului
     this.sprite.setScale(SS*K);this.sprite.setCollideWorldBounds(true);
     this.sprite.disableBody(true,true);
     this.chute=sc.add.image(0,0,isPlayer?'chute':'chuteBot').setScale(K).setDepth(isPlayer?31:30).setVisible(false);
@@ -84,7 +84,7 @@ export class Soldier{
   updateLegs(dt){const L=this.legs;
     if(this.art){if(L.visible)L.setVisible(false);   // desenul nou: picioarele alternează (4 cadre: stâng înainte, drept, drept înainte, drept)
       if(this.alive&&this.state==='ground'&&!this.vehicle&&this.walk){const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y),b='spr_'+this.tk;
-        let f=b;if(sp>15){this.legT+=sp*dt*.045;const i=Math.floor(this.legT)%4;f=i===0?b+'_w0':i===2?b+'_w1':b;}else this.legT=0;
+        let f=b;if(sp>15){this.legT+=sp*dt*.055;const i=Math.floor(this.legT)%8;f=i?b+'_w'+i:b;}else this.legT=0;
         if(this.sprite.texture.key!==f)this.sprite.setTexture(f);}
       return;}
     if(!this.alive||this.state!=='ground'||this.vehicle||!this.sprite.visible){if(L.visible)L.setVisible(false);return;}
@@ -109,7 +109,8 @@ export class Soldier{
   die(src){
     if(this.vehicle){const T=this.vehicle;T.driver=null;T.spr.body.setVelocity(0,0);this.vehicle=null;}
     this.alive=false;this.hp=0;this.reloading=false;this.dig=null;this.hidden=false;
-    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture(this.art&&this.sc.textures.exists('spr_dead')?'spr_dead':'dead').setDepth(3).setScale(SS*K);this.chute.setVisible(false);
+    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture(this.art&&this.sc.textures.exists('spr_dead_'+this.tk)?'spr_dead_'+this.tk:this.art&&this.sc.textures.exists('spr_dead')?'spr_dead':'dead').setDepth(3).setScale(SS*K);this.chute.setVisible(false);
+    {const sp=this.sprite;this.sc.time.delayedCall(3500,()=>{if(!this.alive&&sp.active)this.sc.tweens.add({targets:sp,alpha:0,duration:1500,onComplete:()=>{if(!this.alive)sp.setVisible(false);}});});}   // după câteva secunde, corpul dispare
     if(src&&src!==this)src.kills++;
     const items=[];for(const i of [1,2]){const p=this.weapons[i];if(p&&p.mag+p.reserve>0)items.push({type:'weapon',id:p.id,ammo:p.mag+p.reserve});}
     if(this.grenades)items.push({type:'grenade',n:this.grenades});if(this.medkits)items.push({type:'medkit',n:this.medkits});
