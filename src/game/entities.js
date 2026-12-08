@@ -8,12 +8,12 @@ import { TS, K } from './textures.js';
    kind: tank (tun, blindat) | jeep (rapid, fără armă; cu mitralieră dacă ai cumpărat-o în cartierul general)
    enemy: tanc inamic în campanie (nu poate fi furat; trage singur); armored: îl distruge doar bomba */
 export const VEH={tank:{hp:900,fw:175,bw:-100,turn:1.9,r:25,body:'tankBody',wreck:'tankWreck',gun:'tankTurret',gunO:22/64,reach:75},
-  jeep:{hp:350,fw:300,bw:-140,turn:2.6,r:20,body:'jeep',wreck:'jeepWreck',gun:'jeepGun',gunO:10/40,reach:62}};
+  jeep:{hp:160,fw:300,bw:-140,turn:2.6,r:20,body:'jeep',wreck:'jeepWreck',gun:'jeepGun',gunO:10/40,reach:62}};
 export const JEEP_MG={dmg:14,rate:110,spread:.06,speed:1100,range:700,snd:[2400,.07]};
 export class Vehicle{
   constructor(sc,x,y,kind='tank',o={}){const V=VEH[kind];Object.assign(this,{sc,kind,V,hp:V.hp,max:V.hp,alive:true,driver:null,ang:o.ang??-Math.PI/2,tang:o.ang??-Math.PI/2,last:0,
       mg:!!o.mg,enemy:!!o.enemy,armored:!!o.armored,team:o.team||null,name:o.name||'',kills:0,isPlayer:false});
-    if(this.mg){this.hp=this.max=650;}
+    if(this.mg){this.hp=this.max=260;}
     this.spr=sc.physics.add.image(x,y,V.body).setScale(K).setDepth(13).setRotation(this.ang);
     if(kind==='tank')this.spr.body.setCircle(25*TS,8*TS,-2*TS);else this.spr.body.setCircle(18*TS,9*TS,-1*TS);
     this.spr.body.pushable=false;this.spr.setCollideWorldBounds(true);this.spr.vehicle=this;
@@ -24,7 +24,7 @@ export class Vehicle{
   damage(d,src,bomb){if(!this.alive)return;if(this.armored&&!bomb){if(src&&src.isPlayer&&this.sc.time.now-(this.armT||0)>1500){this.armT=this.sc.time.now;this.sc.armoredHit(this);}return;}
     this.hp-=d;this.spr.setTintFill(0xffffff);this.sc.time.delayedCall(50,()=>{if(this.alive){this.spr.clearTint();if(this.enemy)this.spr.setTint(0xb8a8a0);}});if(this.hp<=0)this.wreck(src);}
   wreck(src){this.alive=false;this.hp=0;this.spr.clearTint().setTexture(this.V.wreck);if(this.tur)this.tur.setTint(0x3a3a36);this.spr.body.setVelocity(0,0);this.spr.body.setImmovable(true);this.spr.body.moves=false;
-    if(this.driver)this.sc.exitTank(this.driver);ui.feed(t(this.kind==='jeep'?'feed.jeepDestroyed':'feed.tankDestroyed'),true);this.sc.explode(this.x,this.y,{r:this.kind==='jeep'?110:140,dmg:60,tankDmg:0},src,true);this.sc.onVehicleDown&&this.sc.onVehicleDown(this,src);}
+    if(this.driver)this.sc.exitTank(this.driver);ui.feed(t(this.kind==='jeep'?'feed.jeepDestroyed':'feed.tankDestroyed'),true);this.sc.explode(this.x,this.y,{r:this.kind==='jeep'?90:140,dmg:this.kind==='jeep'?30:60,tankDmg:0},src,true);this.sc.onVehicleDown&&this.sc.onVehicleDown(this,src);}
 }
 export class Tank extends Vehicle{constructor(sc,x,y,o){super(sc,x,y,'tank',o);}}
 

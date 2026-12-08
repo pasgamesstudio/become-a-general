@@ -152,6 +152,7 @@ export const MissionMixin = {
     const wid = o.w || M.wp[Math.floor(R() * M.wp.length)];
     if (wid !== 'pistol') { const w = mkWeapon(wid); w.reserve = w.magSize * 6; s.weapons[1] = w; s.cur = 1; }
     if (R() < .06 * M.diff) s.grenades = 1;
+    if (this.jeep && !o.cmd && R() < .22) s.weapons[2] = { ...mkWeapon('javelin'), mag: 1, reserve: 2 };   // lansator: îl folosesc doar împotriva jeep-ului
     s.dmgMul = .5 + .3 * M.diff;   // gloanțele inamicilor lovesc mai slab la începutul campaniei
     if (o.hp) s.hp = s.maxHp = o.hp;
     if (o.armor) s.armor = o.armor;
