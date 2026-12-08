@@ -70,12 +70,20 @@ export class Play extends Phaser.Scene{
   /* Terenul (pete, nisip, apă, drumuri, podele, poduri) e desenat o singură dată în câteva texturi mari.
      Altfel Phaser ar redesena zeci de mii de forme la fiecare cadru și jocul ar merge sacadat pe hărțile mari. */
   bakeGround(){
-    const W=this.W,res=Math.min(1,2400/W),CH=1024,n=Math.ceil(W/CH);
-    const list=this.children.list.filter(o=>((o.type==='Graphics'&&!o.noBake)||o.type==='Rectangle')&&o.depth<=2&&o.visible).sort((a,b)=>a.depth-b.depth);
+    // desenat cu Canvas 2D într-o singură imagine (max. 2400 px), apoi trimis o dată la placa video
+    const W=this.W,res=Math.min(1,2400/W),S=Math.ceil(W*res),key='groundBake';
+    const list=this.children.list.filter(o=>((o.type==='Graphics'&&!o.noBake)||o.type==='Rectangle')&&o.depth<=2&&o.visible).sort((p,q)=>p.depth-q.depth);
     if(!list.length)return;
-    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const cx=i*CH,cy=j*CH,sz=Math.ceil(Math.min(CH,W-cx,W-cy>0?CH:CH)*res);
-      const rt=this.add.renderTexture(cx,cy,Math.ceil(CH*res),Math.ceil(CH*res)).setOrigin(0).setScale(1/res).setDepth(1.95);
-      for(const o of list){const x=o.x,y=o.y,sx=o.scaleX,sy=o.scaleY;o.setScale(sx*res,sy*res).setPosition((x-cx)*res,(y-cy)*res);rt.draw(o);o.setScale(sx,sy).setPosition(x,y);}}
+    if(this.textures.exists(key))this.textures.remove(key);
+    const tex=this.textures.createCanvas(key,S,S),ctx=tex.getContext(),cam=Phaser.GameObjects.Graphics.TargetCamera,rgb=(c,a)=>`rgba(${c>>16&255},${c>>8&255},${c&255},${a})`;
+    cam.setScene(this);cam.setViewport(0,0,S,S);cam.scrollX=0;cam.scrollY=0;
+    for(const o of list){
+      if(o.type==='Graphics'){const sx=o.scaleX,sy=o.scaleY,x=o.x,y=o.y;o.setScale(sx*res,sy*res).setPosition(x*res,y*res);o.renderCanvas(this.game.renderer,o,cam,null,ctx,false);o.setScale(sx,sy).setPosition(x,y);}
+      else{ctx.save();ctx.globalAlpha=o.alpha;ctx.translate(o.x*res,o.y*res);ctx.rotate(o.rotation);ctx.scale(res*o.scaleX,res*o.scaleY);const x0=-o.width*o.originX,y0=-o.height*o.originY;
+        if(o.isFilled){ctx.fillStyle=rgb(o.fillColor,o.fillAlpha);ctx.fillRect(x0,y0,o.width,o.height);}
+        if(o.isStroked){ctx.strokeStyle=rgb(o.strokeColor,o.strokeAlpha);ctx.lineWidth=o.lineWidth;ctx.strokeRect(x0,y0,o.width,o.height);}ctx.restore();}}
+    tex.refresh();
+    this.add.image(0,0,key).setOrigin(0).setScale(1/res).setDepth(1.95);
     for(const o of list)o.destroy();
   }
   baseZoom(){return clamp(Math.min(this.scale.width,this.scale.height)/DPR/720,.65,1.1)*DPR;}
