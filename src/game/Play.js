@@ -14,7 +14,7 @@ import { touch } from '../ui/touch.js';
 /* texturi fotografice pentru teren (ambientCG, CC0) — în public/tex/ ; dacă lipsesc, terenul rămâne desenat din cod */
 const REAL={grass:'tex/grass.jpg',forest:'tex/forest.jpg',snow:'tex/snow.jpg',sand:'tex/sand.jpg',dirt:'tex/dirt.jpg',gravel:'tex/gravel.jpg',asphalt:'tex/asphalt.jpg',water:'tex/water.jpg'};
 const REAL_SET={summer:{ground:'grass',rough:{key:'gravel'},road:{key:'dirt'}},autumn:{ground:'forest',rough:{key:'gravel'},road:{key:'dirt'}},winter:{ground:'snow',rough:{key:'gravel',tint:'rgba(235,242,250,.5)'},road:{key:'dirt',tint:'rgba(235,240,245,.35)'}},desert:{ground:'sand',rough:{key:'gravel',tint:'rgba(200,150,80,.3)'},road:{key:'dirt',tint:'rgba(210,170,110,.25)'}}};
-const TILE=256;   // câți pixeli de hartă acoperă o textură de 512 px
+const TILE=128;   // câți pixeli de hartă acoperă o textură de 512 px
 export class Play extends Phaser.Scene{
   preload(){for(const [k,f] of Object.entries(REAL))if(!this.textures.exists('real_'+k))this.load.image('real_'+k,f);
     // desene pentru soldați, pietre și lăzi (public/sprites); dacă lipsesc, rămân cele desenate din cod
@@ -31,7 +31,7 @@ export class Play extends Phaser.Scene{
   create(){
     makeTextures(this);makeBiomeTextures(this,this.biome);const W=this.W;
     this.soldiers=[];this.solids=[];this.wallRects=[];this.houses=[];this.bags=[];this.holes=[];this.fences=[];this.turrets=[];this.vehicles=[];this.antennas=[];this.vehBlocks=[];
-    this.tank=null;this.enemyTank=null;this.jeep=null;this.secret=null;this.holdPt=null;this.wired=false;this.lastTouch=null;
+    this._ts=null;this.tank=null;this.enemyTank=null;this.jeep=null;this.secret=null;this.holdPt=null;this.wired=false;this.lastTouch=null;
     this.physics.world.setBounds(0,0,W,W);
     this.real=REAL_SET[this.biome]&&this.textures.exists('real_'+REAL_SET[this.biome].ground)?REAL_SET[this.biome]:null;
     if(this.real)this.add.tileSprite(0,0,W,W,'real_'+this.real.ground).setOrigin(0).setTileScale(TILE/512).setDepth(0);
@@ -202,7 +202,13 @@ export class Play extends Phaser.Scene{
     // dacă niciun drum nu trece râul, punem totuși două poduri
     if(this.riverPts.length){const rb=this.bridges.filter(q=>this.riverPts.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<90));
       for(const t of [.3,.68]){if(rb.length>=2)break;const i=Math.round(t*(this.riverPts.length-1)),p=this.riverPts[i],q0=this.riverPts[Math.max(0,i-2)],q1=this.riverPts[Math.min(this.riverPts.length-1,i+2)];
-        if(p.x<80||p.y<80||p.x>W-80||p.y>W-80||rb.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<400))continue;this.addBridge(p.x,p.y,Math.atan2(q1.y-q0.y,q1.x-q0.x)+Math.PI/2,190);rb.push({x:p.x,y:p.y});}}
+        if(p.x<80||p.y<80||p.x>W-80||p.y>W-80||rb.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<400))continue;
+        // podul vine pe un drum: drum de o parte și de alta a râului, legat de cel mai apropiat drum/sat de pe fiecare mal
+        const a=Math.atan2(q1.y-q0.y,q1.x-q0.x)+Math.PI/2,nx=Math.cos(a),ny=Math.sin(a);let A=null,B=null;
+        for(let D=170;D<=420&&!(A&&B);D+=30){const a1={x:p.x+nx*D,y:p.y+ny*D},b1={x:p.x-nx*D,y:p.y-ny*D},okp=q=>q.x>90&&q.y>90&&q.x<W-90&&q.y<W-90&&!this.inWater(q.x,q.y);if(!A&&okp(a1))A=a1;if(!B&&okp(b1))B=b1;}
+        if(!A||!B)continue;
+        const side=q=>Math.sign((q.x-p.x)*nx+(q.y-p.y)*ny),near=(E)=>{const sd=side(E);let best=null,bd=1e9;for(const S of this.roads)for(let k=0;k<S.length;k+=3){const q=S[k];if(side(q)!==sd||this.inWater(q.x,q.y))continue;const d=Math.hypot(q.x-E.x,q.y-E.y);if(d<bd){bd=d;best=q;}}for(const v of this.villages){if(side(v)!==sd)continue;const d=Math.hypot(v.x-E.x,v.y-E.y);if(d<bd){bd=d;best=v;}}return best;};
+        const nA=near(A),nB=near(B);this.addRoad(A,B);if(nA)this.addRoad(nA,A);if(nB)this.addRoad(B,nB);rb.push({x:p.x,y:p.y});}}
     // case: majoritatea în sate, câteva ferme izolate; nu pe drum, apă sau teren greu
     let tries=0;
     while(H.length<this.cfg.houses&&tries++<2500){
