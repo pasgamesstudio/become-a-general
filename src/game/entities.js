@@ -91,8 +91,8 @@ export class Soldier{
     if(w.mag<=0){if(!this.reload(time)&&this.cur>0)this.switchTo(0);return false;}
     w.mag--;this.lastShot=time;
     for(let i=0;i<w.pellets;i++){const a=ang+(Math.random()-.5)*2*w.spread;if(w.rocket)this.sc.fireRocket(this,a,BOOM[w.rocket],tx,ty);else this.sc.fire(this,a,w);}
-    this.sc.muzzle(this,ang,w);if(this.isPlayer&&this.sc.mission)this.sc.noise(this.x,this.y,w.id==='sniper'?750:w.id==='pistol'?420:560);if(w.mag===0)this.reload(time);return true;}
-  damage(d,src,raw,boom){if(!this.alive||this.state!=='ground')return;
+    this.sc.muzzle(this,ang,w);if(this.isPlayer&&this.sc.mission)this.sc.noise(this.x,this.y,w.id==='sniper'?650:w.id==='pistol'?300:430);if(w.mag===0)this.reload(time);return true;}
+  damage(d,src,raw,boom){if(!this.alive||this.state!=='ground')return;this.hurtAt=this.sc.game.loop.time;
     if(this.hidden&&!raw&&!boom)d*=.4;
     if(!raw&&this.armor>0){const ab=Math.min(this.armor,d*.5);this.armor-=ab;d-=ab;}
     this.hp-=d;if(!raw){this.lastHit=this.sc.time.now;if(src&&src.sprite)this.lastAttacker=src;if(this.sprite.visible){this.sprite.setTintFill(0xffffff);this.sc.time.delayedCall(60,()=>{if(this.alive)this.unflash();});}}

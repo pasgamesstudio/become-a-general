@@ -56,7 +56,7 @@ export const MissionMixin = {
   setupMission() {
     const M = this.mission, P = this.player, b = this.bonus || {}, W = this.W, R = this.rng;
     M.has = k => M.objs.some(o => o.t === k);
-    this.sight = 330 + 50 * M.diff; this.radio = !!b.radio;
+    this.sight = 270 + 50 * M.diff; this.radio = !!b.radio;
     // jucătorul începe pe sol, la marginea hărții (inserție)
     const st = this.start;
     P.state = 'ground'; P.sprite.setActive(true).setVisible(true); P.sprite.enableBody(true, st.x, st.y, true, true); P.landedAt = this.time.now;
@@ -132,6 +132,7 @@ export const MissionMixin = {
       });
     }
     for (let i = 0; i < M.patrols; i++) this.spawnPatrol();
+    for (const q of this.turrets) q.dmgMul = .5 + .25 * M.diff;   // turelele inamice lovesc mai slab
     M.objs.forEach(o => { o.done = false; });
     M.enemiesTotal = this.soldiers.filter(s => s.team === 'e').length;
   },
@@ -150,7 +151,8 @@ export const MissionMixin = {
     const s = new Soldier(this, false, name, { team: 'e', tex: o.tex });
     const wid = o.w || M.wp[Math.floor(R() * M.wp.length)];
     if (wid !== 'pistol') { const w = mkWeapon(wid); w.reserve = w.magSize * 6; s.weapons[1] = w; s.cur = 1; }
-    if (R() < .12 * M.diff) s.grenades = 1;
+    if (R() < .06 * M.diff) s.grenades = 1;
+    s.dmgMul = .5 + .3 * M.diff;   // gloanțele inamicilor lovesc mai slab la începutul campaniei
     if (o.hp) s.hp = s.maxHp = o.hp;
     if (o.armor) s.armor = o.armor;
     s.cmd = !!o.cmd;
@@ -158,7 +160,7 @@ export const MissionMixin = {
     s.sprite.setRotation(R() * 6.283);
     Object.assign(s.ai, {
       post: o.post || null, pr: o.pr || 100, route: null, ri: 0, wait: R() * 3, alert: false, alertT: 0, last: null, hold: !!o.hold, seed: R() * 100,
-      err: clamp(.34 / M.diff, .12, .6), react: 950 / M.diff
+      err: clamp(.42 / M.diff, .2, 1), react: 1300 / M.diff
     });
     if (this.wired) this.wireSoldier(s);
     return s;
@@ -168,7 +170,7 @@ export const MissionMixin = {
   alertSquad(me, x, y) {
     for (const s of this.soldiers) {
       if (!s.alive || s.team !== me.team || s === me || s.ai.alert) continue;
-      if (Math.hypot(s.x - me.x, s.y - me.y) < 480) { s.ai.alert = true; s.ai.alertT = 16; s.ai.last = { x: x + (Math.random() - .5) * 80, y: y + (Math.random() - .5) * 80 }; }
+      if (Math.hypot(s.x - me.x, s.y - me.y) < 380) { s.ai.alert = true; s.ai.alertT = 16; s.ai.last = { x: x + (Math.random() - .5) * 80, y: y + (Math.random() - .5) * 80 }; }
     }
   },
   /* împușcături și explozii: inamicii din apropiere vin să vadă ce se întâmplă */
@@ -231,12 +233,13 @@ export const MissionMixin = {
       if (ok && d < 620 && !(P.hidden && d > 150) && this.los(T.x, T.y, P.x, P.y)) {
         const a = Math.atan2(P.y - T.y, P.x - T.x); T.tang = Phaser.Math.Angle.RotateTo(T.tang, a, 1.6 * dt);
         if (!T.seen) { T.seen = true; this.noise(T.x, T.y, 600); }
-        if (Math.abs(Phaser.Math.Angle.Wrap(a - T.tang)) < .12 && time - T.last > 2800 - M.diff * 400) {
-          T.last = time; this.fireRocket(T, T.tang + (Math.random() - .5) * .08, { ...BOOM.shell, dmg: 70 }, P.x, P.y, T);
+        if (Math.abs(Phaser.Math.Angle.Wrap(a - T.tang)) < .12 && time - T.last > 3400 - M.diff * 400) {
+          T.last = time; this.fireRocket(T, T.tang + (Math.random() - .5) * .08, { ...BOOM.shell, dmg: 45 }, P.x, P.y, T);
           const f = this.add.image(T.x + Math.cos(T.tang) * 50, T.y + Math.sin(T.tang) * 50, 'flash').setRotation(T.tang).setScale(2 * K).setDepth(16); this.time.delayedCall(70, () => f.destroy());
         }
       } else { T.seen = false; T.tang += dt * .3; }
     }
+    if (P.alive && P.hp < P.maxHp && time - (P.hurtAt || 0) > 5000) P.hp = Math.min(P.maxHp, P.hp + 4 * dt);
     // ține poziția: valuri de inamici, cronometru doar cât stai în cerc
     if (this.holdPt) {
       const h = this.holdPt, inside = P.alive && P.state === 'ground' && Math.hypot(P.x - h.x, P.y - h.y) < h.r;
@@ -246,7 +249,7 @@ export const MissionMixin = {
         M.waveT -= dt;
         const alive = this.soldiers.filter(s => s.alive && s.team === 'e').length;
         if (M.waveT <= 0 && alive < 18) {
-          M.waveT = 20; const n = 3 + Math.round(M.diff * 1.5);
+          M.waveT = 25; const n = 2 + Math.round(M.diff * 1.5);
           for (let i = 0; i < n; i++) {
             const a = Math.random() * 6.283, d = 750 + Math.random() * 250, p = this.spot(clamp(h.x + Math.cos(a) * d, 90, this.W - 90), clamp(h.y + Math.sin(a) * d, 90, this.W - 90), 120);
             const s = this.spawnEnemy(p.x, p.y, { hold: true }); s.ai.alert = true; s.ai.alertT = 30; s.ai.last = { x: h.x, y: h.y };

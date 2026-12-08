@@ -157,7 +157,7 @@ export class Play extends Phaser.Scene{
     for(let i=0,k=W*W/42000*B.trees|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,45))continue;const tk='tree'+(R()*3|0)+'@'+b;this.add.image(x+12,y+15,tk).setScale(K*1.08).setTint(0x000000).setAlpha(.26).setDepth(3);const t=this.physics.add.staticImage(x,y,tk).setScale(K).refreshBody().setDepth(20).setAlpha(.94);t.body.setCircle(11,29,29);this.solids.push(t);}
     for(let i=0,k=W*W/140000|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,30))continue;const r=this.physics.add.staticImage(x,y,'rock@'+b).setScale(K).refreshBody().setDepth(5);r.body.setCircle(14,6,2);this.solids.push(r);}
     for(let i=0,k=W*W/90000*B.bushes|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20))this.add.image(x,y,'bush@'+b).setScale(K).setDepth(19).setAlpha(.92).setRotation(R()*6.283);}
-    for(let i=0,k=W*W/380000*(this.mission?.6:1)|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20))this.addBag(x,y,genLoot(R));}
+    for(let i=0,k=W*W/380000|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20))this.addBag(x,y,genLoot(R));}
     // lăzi militare cu lansator de rachete (2 rachete), împrăștiate pe hartă
     for(let i=0,k=this.mission?1:{mica:3,medie:5,mare:8}[this.sizeKey],tries=0;i<k&&tries<400;tries++){const x=rnd(),y=rnd();if(!free(x,y,40)||this.nearBase(x,y))continue;const it=[{type:'weapon',id:'javelin',ammo:2}];if(R()<.4)it.push({type:'grenade',n:1});this.addBag(x,y,it,'crate');i++;}
     // locul secret unde e îngropat Javelin + 3 genți din case care conțin harta

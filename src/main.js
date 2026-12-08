@@ -16,6 +16,7 @@ import { initTouch, touch } from './ui/touch.js';
 import { legalHTML } from './legal.js';
 import { mission as missionFor, reward, bonuses, CATALOG, ITEM, price, itemState, owned } from './campaign.js';
 import { hqArt } from './ui/hqart.js';
+import pkg from '../package.json';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -307,6 +308,7 @@ function renderXP(s, res) {
 
 /* ---------- pornire ---------- */
 initTouch();
+$('ver').textContent = 'v' + pkg.version;   // versiunea jocului: așa verifici că site-ul s-a actualizat
 setLang(getLang());
 renderLang();
 be.onProfile(() => { renderChip(); if (!$('profile').hidden) renderProfile(); });
