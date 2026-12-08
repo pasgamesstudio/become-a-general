@@ -13,7 +13,7 @@ export const WEAPONS={
 export const weaponName=id=>t('w.'+id);
 export const BOOM={javelin:{tex:'missile',speed:560,range:950,r:95,dmg:120,tankDmg:420,turretDmg:500},shell:{tex:'shell',speed:780,range:850,r:100,dmg:115,tankDmg:220},grenade:{r:120,dmg:95,tankDmg:70}};
 export const PREF={pistol:260,smg:220,shotgun:130,rifle:340,sniper:420,javelin:420};
-export const SS=1.35,AIR=7,DIG=2.5,ZF=[.75,.5,.3,.16,.07,0],DPS=[1,2,4,7,10,15];
+export const SS=.575,AIR=7,DIG=2.5,ZF=[.75,.5,.3,.16,.07,0],DPS=[1,2,4,7,10,15];
 export const CALLSIGNS=['Viper','Hawk','Ghost','Raven','Wolf','Cobra','Falcon','Bear','Fox','Tiger','Shadow','Storm','Blade','Hunter','Rogue','Spartan','Titan','Echo','Bravo','Delta','Sierra','Tango','Kilo','Zulu','Nomad','Reaper','Saber','Onyx','Flint','Jaguar'];
 
 export function mkWeapon(id){const d=WEAPONS[id],w={id,...d,magSize:d.mag,mag:d.mag,reserve:d.inf?Infinity:(d.loot??d.mag*2)};
@@ -31,4 +31,14 @@ export const clamp=Phaser.Math.Clamp;
 /* generator de numere aleatoare cu seed: același seed => aceeași hartă (necesar pentru multiplayer) */
 export function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 export function shuffle(arr,R){for(let i=arr.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+/* pixeli reali pe pixel CSS (ecrane fine); plafonat la 2 ca telefoanele să nu încetinească */
+/* telefoane și tablete (ecran tactil): mod „ușor” — mai puțini pixeli, fără filtre de culoare pe tot ecranul */
+export const LOWEND=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+/* calitatea grafică se adaptează singură: 2 = tot, 1 = fără filtre și nori, 0 = și rezoluție simplă (1×).
+   Jocul coboară un nivel dacă merge sub ~45 cadre pe secundă și ține minte nivelul în browser. */
+const qRead=()=>{try{const v=parseInt(localStorage.getItem('bag.quality'),10);return v>=0&&v<=2?v:2;}catch(e){return 2;}};
+export const Q={level:qRead()};
+const dprFor=l=>l===0?1:Math.min(LOWEND?1.5:2,Math.max(1,window.devicePixelRatio||1));
+export let DPR=dprFor(Q.level);
+export function setQuality(l){Q.level=l;DPR=dprFor(l);try{localStorage.setItem('bag.quality',String(l));}catch(e){/* fără stocare */}}
 export const BIOME_LIST=['summer','autumn','winter','desert'];
