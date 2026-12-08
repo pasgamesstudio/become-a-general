@@ -49,8 +49,10 @@ export class Soldier{
   constructor(sc,isPlayer,name,o={}){
     Object.assign(this,{sc,isPlayer,name,team:o.team||null,maxHp:100,dmgMul:1,hp:100,armor:0,alive:true,state:'heli',kills:0,medkits:0,grenades:0,cur:0,lastShot:0,reloading:false,reloadUntil:0,vx:0,vy:0,airT:0,landedAt:0,lastHit:-9999,lastAttacker:null,hidden:false,still:0,vehicle:null,dig:null});
     this.weapons=[mkWeapon('pistol'),null,null];
-    this.sprite=sc.physics.add.image(0,0,o.tex||(isPlayer?'player':'bot')).setDepth(isPlayer?11:10);
-    this.sprite.soldier=this;this.sprite.body.setCircle(13*TS,7*TS,7*TS);this.sprite.setScale(SS*K);this.sprite.setCollideWorldBounds(true);
+    let tk=o.tex||(isPlayer?'player':'bot');if(!sc.textures.exists('spr_'+tk)&&!sc.textures.exists(tk))tk='bot';this.art=sc.textures.exists('spr_'+tk);   // desen nou (imagine) dacă s-a încărcat, altfel cel din cod
+    this.sprite=sc.physics.add.image(0,0,this.art?'spr_'+tk:tk).setDepth(isPlayer?11:10);
+    this.sprite.soldier=this;{const fw=this.sprite.frame.realWidth,fh=this.sprite.frame.realHeight,r=13*TS;this.sprite.body.setCircle(r,fw/2-r,fh/2-r);}
+    this.mz=this.art?50:28;this.mp=this.art?5:0;   // unde e gura țevii față de centrul soldatuluithis.sprite.setScale(SS*K);this.sprite.setCollideWorldBounds(true);
     this.sprite.disableBody(true,true);
     this.chute=sc.add.image(0,0,isPlayer?'chute':'chuteBot').setScale(K).setDepth(isPlayer?31:30).setVisible(false);
     this.legs=sc.add.image(0,0,'legsIdle').setDepth((isPlayer?11:10)-.5).setScale(SS*K).setVisible(false);this.legT=0;
@@ -79,6 +81,9 @@ export class Soldier{
   }
   /* picioarele merg în direcția deplasării (nu neapărat în cea în care țintește) */
   updateLegs(dt){const L=this.legs;
+    if(this.art){L.setVisible(false);   // desenul nou are deja picioarele: doar un mic balans când merge
+      if(this.alive&&this.state==='ground'&&!this.vehicle){const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y);this.legT+=sp*dt*.035;this.sprite.setScale(SS*K*(1+(sp>15?Math.sin(this.legT*3.1)*.035:0)));}
+      return;}
     if(!this.alive||this.state!=='ground'||this.vehicle||!this.sprite.visible){if(L.visible)L.setVisible(false);return;}
     const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y);L.setVisible(true).setPosition(this.x,this.y).setAlpha(this.sprite.alpha);
     if(sp>15){this.legT+=sp*dt*.05;L.setTexture('legs'+(Math.floor(this.legT)%4)).setRotation(Math.atan2(v.y,v.x));}
@@ -101,7 +106,7 @@ export class Soldier{
   die(src){
     if(this.vehicle){const T=this.vehicle;T.driver=null;T.spr.body.setVelocity(0,0);this.vehicle=null;}
     this.alive=false;this.hp=0;this.reloading=false;this.dig=null;this.hidden=false;
-    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture('dead').setDepth(3).setScale(SS*K);this.chute.setVisible(false);
+    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture(this.art&&this.sc.textures.exists('spr_dead')?'spr_dead':'dead').setDepth(3).setScale(SS*K);this.chute.setVisible(false);
     if(src&&src!==this)src.kills++;
     const items=[];for(const i of [1,2]){const p=this.weapons[i];if(p&&p.mag+p.reserve>0)items.push({type:'weapon',id:p.id,ammo:p.mag+p.reserve});}
     if(this.grenades)items.push({type:'grenade',n:this.grenades});if(this.medkits)items.push({type:'medkit',n:this.medkits});
@@ -126,7 +131,7 @@ export class Soldier{
     const sc=this.sc,ai=this.ai,x=this.x,y=this.y,z=sc.zone;
     ai.t-=dt;ai.goalT+=dt;
     if(ai.t<=0){ai.t=.3+Math.random()*.25;
-      const e=time>this.landedAt+4000?sc.findEnemy(this,420):null;
+      const e=time>this.landedAt+4000?sc.findEnemy(this,420*(sc.sightMul||1)):null;
       if(e&&e!==ai.enemy)ai.fireAt=time+600+Math.random()*700;
       ai.enemy=e;
       if(!e){
@@ -164,7 +169,7 @@ export class Soldier{
   thinkGuard(dt,time){
     const sc=this.sc,ai=this.ai,x=this.x,y=this.y;ai.t-=dt;
     if(ai.t<=0){ai.t=.22+Math.random()*.2;
-      const e=sc.findEnemy(this,ai.alert?560:sc.sight);
+      const e=sc.findEnemy(this,(ai.alert?560:sc.sight)*(sc.sightMul||1));
       if(e){if(!ai.alert)sc.alertSquad(this,e.x,e.y);if(e!==ai.enemy)ai.fireAt=time+ai.react*(ai.alert?.6:1);ai.enemy=e;ai.last={x:e.x,y:e.y};ai.alert=true;ai.alertT=16;}
       else ai.enemy=null;
       if(this.hp<55&&this.medkits>0){this.medkits--;this.hp=Math.min(this.maxHp,this.hp+50);}

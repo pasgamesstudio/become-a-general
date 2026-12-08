@@ -151,7 +151,7 @@ function renderCamp() {
   if (!c) { $('mLevel').textContent = ''; $('mName').textContent = t('camp.loading'); $('mBrief').textContent = ''; $('mObjs').textContent = ''; $('mReward').textContent = ''; $('mBonus').textContent = ''; $('startCamp').disabled = true; return; }
   const m = missionFor(c.level);
   $('startCamp').disabled = false;
-  $('mLevel').textContent = t('camp.level', { n: num(m.level) }) + ' · ' + t('biome.' + m.biome) + ' · ' + t('size.' + m.size);
+  $('mLevel').textContent = t('camp.level', { n: num(m.level) }) + ' · ' + t('biome.' + m.biome) + ' · ' + t('size.' + m.size) + (m.tod !== 'day' ? ' · ' + t('tod.' + m.tod) : '');
   $('mMoney').textContent = t('camp.money', { n: num(c.money) });
   $('mName').textContent = mName(m);
   $('mBrief').textContent = m.designed ? t(`m.${m.level}.brief`) : t('m.gen.brief', { n: num(m.level) });

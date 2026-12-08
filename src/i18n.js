@@ -84,6 +84,7 @@ const DICT = {
     'keys.misc': '<kbd>R</kbd> reload · <kbd>H</kbd> medkit',
     'keys.pause': '<kbd>Esc</kbd> pause',
     // ---- moduri și campanie ----
+    'tod.day': 'Day', 'tod.dusk': 'Dusk', 'tod.night': 'Night',
     'mode.camp': 'Campaign', 'mode.br': 'Battle Royale',
     'camp.start': 'Start mission', 'camp.hq': 'HQ & shop', 'camp.level': 'Mission {n}', 'camp.money': '${n}',
     'camp.reward': 'Reward: ${m} · up to {xp} XP', 'camp.bonus': 'From your HQ: {list}', 'camp.loading': 'Loading the campaign…',
@@ -96,7 +97,7 @@ const DICT = {
     'm.3.name': 'Secret Documents', 'm.3.brief': 'The enemy keeps its battle plans in a guarded house (yellow on the minimap). Take the folder and bring it back to the green circle where you started.',
     'm.4.name': 'Radio Silence', 'm.4.brief': 'Three radio antennas coordinate the enemy. Plant an explosive charge on each one (E next to it), then get away before it blows.',
     'm.5.name': 'The Buried Bomb', 'm.5.brief': 'An enemy tank guards the outpost. Bullets and rockets do nothing to its armor. Partisans buried a bomb at the red X: dig it out with the shovel (F), then plant it on the tank (E).',
-    'm.6.name': 'The Commander', 'm.6.brief': 'The enemy commander (gold star on the minimap) is inspecting a village, with his escort. He has armor and more health. Take him out.',
+    'm.6.name': 'The Commander', 'm.6.brief': 'The enemy commander (gold star on the minimap) is inspecting a village, with his escort. He has armor and more health. It is night: the guards see less, and their flashlights give them away.',
     'm.7.name': 'The Outpost', 'm.7.brief': 'Four turrets guard the enemy outpost and only rockets can destroy them. Two crates with rocket launchers wait next to you.',
     'm.8.name': 'Hold the Line', 'm.8.brief': 'Raise the flag in the village and hold it. The timer only runs while you stay inside the circle, and the enemy sends a new wave every 20 seconds.',
     'm.9.name': 'Search and Destroy', 'm.9.brief': 'A whole enemy company is spread over a bigger map. Find every last one.',
@@ -281,6 +282,7 @@ const DICT = {
     'keys.misc': '<kbd>R</kbd> reîncarcă · <kbd>H</kbd> trusă medicală',
     'keys.pause': '<kbd>Esc</kbd> pauză',
     // ---- moduri și campanie ----
+    'tod.day': 'Zi', 'tod.dusk': 'Amurg', 'tod.night': 'Noapte',
     'mode.camp': 'Campanie', 'mode.br': 'Battle Royale',
     'camp.start': 'Pornește misiunea', 'camp.hq': 'Cartier general și magazin', 'camp.level': 'Misiunea {n}', 'camp.money': '{n} $',
     'camp.reward': 'Recompensă: {m} $ · până la {xp} XP', 'camp.bonus': 'De la cartierul general: {list}', 'camp.loading': 'Se încarcă campania…',
@@ -293,7 +295,7 @@ const DICT = {
     'm.3.name': 'Documente secrete', 'm.3.brief': 'Inamicul își ține planurile de luptă într-o casă păzită (galben pe minihartă). Ia dosarul și adu-l înapoi în cercul verde de unde ai pornit.',
     'm.4.name': 'Tăcere radio', 'm.4.brief': 'Trei antene radio coordonează inamicul. Pune o încărcătură explozivă pe fiecare (E lângă ea), apoi îndepărtează-te până explodează.',
     'm.5.name': 'Bomba îngropată', 'm.5.brief': 'Un tanc inamic păzește avanpostul. Gloanțele și rachetele nu-i fac nimic blindajului. Partizanii au îngropat o bombă la X-ul roșu: dezgroap-o cu lopata (F), apoi pune-o pe tanc (E).',
-    'm.6.name': 'Comandantul', 'm.6.brief': 'Comandantul inamic (steaua aurie de pe minihartă) inspectează un sat, cu escorta lui. Are vestă și mai multă viață. Elimină-l.',
+    'm.6.name': 'Comandantul', 'm.6.brief': 'Comandantul inamic (steaua aurie de pe minihartă) inspectează un sat, cu escorta lui. Are vestă și mai multă viață. E noapte: gărzile văd mai puțin, iar lanternele îi dau de gol.',
     'm.7.name': 'Avanpostul', 'm.7.brief': 'Patru turele păzesc avanpostul inamic și doar rachetele le pot distruge. Lângă tine te așteaptă două lăzi cu lansatoare de rachete.',
     'm.8.name': 'Ține linia', 'm.8.brief': 'Ridică steagul în sat și ține poziția. Cronometrul merge doar cât stai în cerc, iar inamicul trimite un val nou la fiecare 20 de secunde.',
     'm.9.name': 'Caută și distruge', 'm.9.brief': 'O companie inamică întreagă e împrăștiată pe o hartă mai mare. Găsește-i pe toți, până la ultimul.',

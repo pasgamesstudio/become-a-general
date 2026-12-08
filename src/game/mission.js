@@ -148,7 +148,7 @@ export const MissionMixin = {
   spawnEnemy(x, y, o = {}) {
     const M = this.mission, R = Math.random, n = this._en = (this._en || 0) + 1;
     const name = o.cmd ? t('enemy.cmd') : CALLSIGNS[n % CALLSIGNS.length] + (n >= CALLSIGNS.length ? ' ' + n : '');
-    const s = new Soldier(this, false, name, { team: 'e', tex: o.tex });
+    const s = new Soldier(this, false, name, { team: 'e', tex: o.tex || 'enemy' });
     const wid = o.w || M.wp[Math.floor(R() * M.wp.length)];
     if (wid !== 'pistol') { const w = mkWeapon(wid); w.reserve = w.magSize * 6; s.weapons[1] = w; s.cur = 1; }
     if (R() < .06 * M.diff) s.grenades = 1;

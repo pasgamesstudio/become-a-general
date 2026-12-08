@@ -3,14 +3,14 @@
 export const LEGAL = {
   owner: 'stefanp',
   project: 'PASGames Studios',
-  email: '',                 // ex. 'pasgames.contact@gmail.com'
+  email: 'pasgamesstudio@proton.me',
   updated: '2026-12-07',
   authority: { ro: 'Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro', en: 'the Romanian data protection authority (ANSPDCP), www.dataprotection.ro' }
 };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const contact = l => LEGAL.email
-  ? `<a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a> (${esc(LEGAL.email)})`
+  ? `<a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a>`
   : (l === 'ro' ? '<em>adresa de email de contact va fi publicată în curând</em>' : '<em>a contact email address will be published soon</em>');
 
 const PRIVACY = {
@@ -100,6 +100,8 @@ const CREDITS = {
 <li><b>Vite</b> build tool, © VoidZero Inc. and Vite contributors, MIT License</li>
 <li><b>Black Ops One</b> font, © Sorkin Type (James Grieshaber), SIL Open Font License 1.1</li>
 <li><b>Barlow Condensed</b> font, © The Barlow Project Authors, SIL Open Font License 1.1</li>
+<li>Soldier, rock and crate artwork: PASGames Studios (made with AI image tools)</li>
+<li>Ground textures (Grass 004, Ground 037, Ground 048, Ground 080, Snow 006) from <b>ambientCG.com</b>, Creative Commons CC0 1.0</li>
 </ul>
 <p>The MIT License allows use, copying, modification and distribution of the software, provided the copyright notice and license are kept.</p>`,
   ro: () => `
@@ -112,6 +114,8 @@ const CREDITS = {
 <li><b>Vite</b>, unealtă de build, © VoidZero Inc. și contribuitorii Vite, licență MIT</li>
 <li>Fontul <b>Black Ops One</b>, © Sorkin Type (James Grieshaber), SIL Open Font License 1.1</li>
 <li>Fontul <b>Barlow Condensed</b>, © The Barlow Project Authors, SIL Open Font License 1.1</li>
+<li>Desenele pentru soldați, pietre și lăzi: PASGames Studios (realizate cu instrumente AI de imagine)</li>
+<li>Texturile de teren (Grass 004, Ground 037, Ground 048, Ground 080, Snow 006) de pe <b>ambientCG.com</b>, Creative Commons CC0 1.0</li>
 </ul>
 <p>Licența MIT permite folosirea, copierea, modificarea și distribuirea programului, cu păstrarea notei de copyright și a licenței.</p>`
 };

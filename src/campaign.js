@@ -91,6 +91,8 @@ export function mission(level) {
     if (a !== 'elim' && a !== 'hold' && R() < .45) { const rest = POOL.filter(x => x !== a && x !== 'elim' && x !== 'hold'); objs.push(mk(rest[Math.floor(R() * rest.length)])); }
     m = { size: R() < .55 ? 'medie' : 'mare', objs, diff, guards: Math.min(20, 7 + Math.floor(k * .5)), patrols: Math.min(10, 4 + Math.floor(k / 4)), wp: ['rifle', 'smg', 'shotgun', 'sniper', 'rifle'] };
   }
-  return { ...m, level, biome, seed: level * 104729 + 7, guards: m.guards ?? 0, patrols: m.patrols ?? 0, designed: level <= DESIGNED.length };
+  // momentul zilei: misiunea 6 (comandantul) e noaptea, 8 la amurg; cele generate: 25% noapte, 20% amurg
+  const tr = R(), tod = level === 6 ? 'night' : level === 8 ? 'dusk' : level <= DESIGNED.length ? 'day' : tr < .25 ? 'night' : tr < .45 ? 'dusk' : 'day';
+  return { ...m, level, biome, tod, seed: level * 104729 + 7, guards: m.guards ?? 0, patrols: m.patrols ?? 0, designed: level <= DESIGNED.length };
 }
 export const DESIGNED_COUNT = DESIGNED.length;
