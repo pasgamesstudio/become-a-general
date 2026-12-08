@@ -275,16 +275,17 @@ export class Play extends Phaser.Scene{
     this.add.rectangle(r.centerX,r.centerY,r.width,r.height,0x6b6250).setDepth(1.5);
     if(this.real&&this.textures.exists('real_gravel')){const ga=this.add.graphics().setDepth(1.505);ga.texFill={key:'gravel',tile:220,tint:'rgba(120,100,70,.25)'};ga.feather=6;ga.fillStyle(0xffffff);ga.fillRect(r.x-10,r.y-10,r.width+20,r.height+20);}
     this.walls(r,12,110,new Set(this.baseVert?['t','b']:['l','r']),0xb59f6b,true,true);
-    const solid=(x,y,w,h)=>{const z=this.add.zone(x,y,w,h);this.physics.add.existing(z,true);this.solids.push(z);this.wallRects.push(new Phaser.Geom.Rectangle(x-w/2,y-h/2,w,h));};
+    this.campRects=[];this.campProps=[];
+    const solid=(x,y,w,h,k,hh)=>{const z=this.add.zone(x,y,w,h);this.physics.add.existing(z,true);this.solids.push(z);const rr=new Phaser.Geom.Rectangle(x-w/2,y-h/2,w,h);this.wallRects.push(rr);this.campRects.push(rr);if(k)this.campProps.push({k,x,y,h:hh});};
     const tent=(x,y,rot)=>{const w=rot?70:118,h=rot?118:70,g=this.add.graphics().setDepth(6);g.fillStyle(0x000000,.28);g.fillRect(x-w/2+6,y-h/2+8,w,h);
       g.fillStyle(0x5d6b3a);g.fillRect(x-w/2,y-h/2,w,h);g.fillStyle(0x4b5730);if(rot)g.fillRect(x,y-h/2,w/2,h);else g.fillRect(x-w/2,y,w,h/2);
-      g.lineStyle(3,0x39432a);g.strokeRect(x-w/2,y-h/2,w,h);if(rot)g.lineBetween(x,y-h/2,x,y+h/2);else g.lineBetween(x-w/2,y,x+w/2,y);solid(x,y,w,h);};
+      g.lineStyle(3,0x39432a);g.strokeRect(x-w/2,y-h/2,w,h);if(rot)g.lineBetween(x,y-h/2,x,y+h/2);else g.lineBetween(x-w/2,y,x+w/2,y);solid(x,y,w,h,'tent',170);};
     const side=this.baseVert;   // porțile sunt pe laturile t/b (side) sau l/r
     tent(r.x+110,side?r.centerY-70:r.y+100,side);tent(r.right-110,side?r.centerY+70:r.bottom-100,side);
     {const tx=side?r.right-60:r.centerX+120,ty=side?r.centerY-110:r.y+60,g=this.add.graphics().setDepth(21);   // turn de pază (deasupra soldaților)
       g.fillStyle(0x000000,.3);g.fillRect(tx-22,ty-18,52,52);g.fillStyle(0x6e5232);g.fillRect(tx-26,ty-26,52,52);g.lineStyle(3,0x3d2c16);g.strokeRect(tx-26,ty-26,52,52);g.lineBetween(tx-26,ty-26,tx+26,ty+26);g.lineBetween(tx+26,ty-26,tx-26,ty+26);
-      g.fillStyle(0x4a3620);for(const [ax,ay] of [[-26,-26],[22,-26],[-26,22],[22,22]])g.fillRect(tx+ax,ty+ay,5,5);solid(tx,ty,30,30);}
-    for(const [x,y] of [[r.x+70,cy+70],[r.right-104,cy-104]]){const ck=this.textures.exists('spr_crate'),c=ck?this.add.image(x+17,y+17,'spr_crate').setScale(K*.9).setDepth(6):this.add.rectangle(x+17,y+17,34,34,0x7a5c32).setStrokeStyle(2,0x3d2c16).setDepth(6);solid(x+17,y+17,34,30);}
+      g.fillStyle(0x4a3620);for(const [ax,ay] of [[-26,-26],[22,-26],[-26,22],[22,22]])g.fillRect(tx+ax,ty+ay,5,5);solid(tx,ty,30,30,'tower',380);}
+    for(const [x,y] of [[r.x+70,cy+70],[r.right-104,cy-104]]){const ck=this.textures.exists('spr_crate'),c=ck?this.add.image(x+17,y+17,'spr_crate').setScale(K*.9).setDepth(6):this.add.rectangle(x+17,y+17,34,34,0x7a5c32).setStrokeStyle(2,0x3d2c16).setDepth(6);solid(x+17,y+17,34,30,'crate',40);}
     if(this.textures.exists('flag'))this.add.image(cx+70,cy-20,'flag').setScale(K).setDepth(8);
     const M=this.mission,has=k=>M&&M.objs.some(o=>o.t===k);
     if(!M||has('turrets'))for(const [x,y] of [[r.x+44,r.y+44],[r.right-44,r.y+44],[r.x+44,r.bottom-44],[r.right-44,r.bottom-44]])new Turret(this,x,y,M?'e':null);

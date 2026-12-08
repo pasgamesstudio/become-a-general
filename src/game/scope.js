@@ -12,26 +12,41 @@ const CROWN = { summer: ['#3f8a35', '#2f6b2a'], autumn: ['#c8641e', '#a8481a'], 
 const WALLC = { summer: ['#8a6a45', '#a07c52'], autumn: ['#8f4a3a', '#a85a46'], winter: ['#7b7f84', '#92969b'], desert: ['#c9b48c', '#dcc8a0'] };
 const TEAMC = { e: ['#5c6b78', '#3c4650'], officer: ['#2f3338', '#1f2226'], p: ['#4f6b3a', '#3a5030'], bot: ['#9a8358', '#6f5f40'] };
 
+const ART = {}; let artLoaded = false;
+function loadArt() {
+  if (artLoaded) return; artLoaded = true;
+  const L = (k, f) => { const im = new Image(); im.src = 'sprites/side/' + f; ART[k] = im; };
+  for (const n of ['day', 'dusk', 'night']) L('sky_' + n, 'sky_' + n + '.jpg');
+  for (const n of ['wood', 'brick', 'stone', 'plaster']) L('wall_' + n, 'wall_' + n + '.png');
+  for (let i = 0; i < 7; i++) L('tree' + i, 'tree' + i + '.png');
+  for (const n of ['rock', 'bush', 'crate', 'barrel', 'tent', 'tower']) L(n, n + '.png');
+  for (const tk of ['p', 'e', 'bot', 'officer']) for (let i = 0; i < 6; i++) { L('R_' + tk + i, 'sold_' + tk + i + '.png'); L('L_' + tk + i, 'solL_' + tk + i + '.png'); L('F_' + tk + i, 'solF_' + tk + i + '.png'); L('B_' + tk + i, 'solB_' + tk + i + '.png'); }
+}
+// unde e capul și corpul în fiecare set de cadre (fracțiuni din lățime): din profil spre dreapta/stânga, din față, din spate
+const SET = { R: { head: .51, body: .40, bw: .30 }, L: { head: .47, body: .62, bw: .30 }, F: { head: .45, body: .44, bw: .38 }, B: { head: .61, body: .62, bw: .38 } };
+const ok = im => im && im.complete && im.naturalWidth > 0;
+const TREES = { summer: [0, 1, 2, 3, 6], autumn: [4, 4, 5, 4], winter: [1, 5, 1], desert: [6, 5] };
+const WALLMAT = { summer: 'wood', autumn: 'brick', winter: 'stone', desert: 'plaster' };
+const hash = (x, y) => { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return h - Math.floor(h); };
+
 export const ScopeMixin = {
   scopeInit() {
-    this.scoped = false; this.scopeZoom = this.scopeZoom || 2;
+    this.scoped = false; this.scopeZoom = this.scopeZoom || 1; loadArt();
     if (!this._scopeEl) {
       const wrap = document.createElement('div'); wrap.id = 'scopeView';
       wrap.innerHTML = '<canvas></canvas><div class="sc-hint"></div><button class="sc-fire" aria-label="fire">●</button><button class="sc-zoom">4x</button><button class="sc-exit" aria-label="close">✕</button>';
       document.body.appendChild(wrap); this._scopeEl = wrap;
       const cv = wrap.querySelector('canvas'); this._scopeCv = cv; this._scopeX = cv.getContext('2d');
       let drag = null;
-      cv.addEventListener('pointerdown', e => { if (!this.scoped) return; if (e.pointerType === 'mouse' && e.button === 0 && document.pointerLockElement === cv) { this.scopeFire(); return; } if (e.pointerType === 'mouse' && e.button === 2) { this.scopeClose(); return; } drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
-      cv.addEventListener('pointermove', e => { if (!this.scoped) return; if (document.pointerLockElement === cv) { this.scopeTurn(e.movementX, e.movementY); return; } if (!drag) return; this.scopeTurn(-(e.clientX - drag.x) * 1.4, -(e.clientY - drag.y) * 1.4); drag = { x: e.clientX, y: e.clientY }; });
+      cv.addEventListener('pointerdown', e => { const s = this._scopeScene; if (!s || !s.scoped) return; if (e.pointerType === 'mouse') { if (e.button === 0) s.scopeFire(); else if (e.button === 2) s.scopeClose(); return; } drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', e => { const s = this._scopeScene; if (!s || !s.scoped) return; if (e.pointerType === 'mouse') { s.scopeTurn(e.movementX, e.movementY); return; } if (!drag) return; s.scopeTurn(-(e.clientX - drag.x) * 1.4, -(e.clientY - drag.y) * 1.4); drag = { x: e.clientX, y: e.clientY }; });
       cv.addEventListener('pointerup', () => { drag = null; });
       cv.addEventListener('contextmenu', e => e.preventDefault());
-      cv.addEventListener('wheel', e => { if (!this.scoped) return; e.preventDefault(); this.scopeSetZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
-      cv.addEventListener('click', () => { if (this.scoped && !this.touchScope && cv.requestPointerLock && document.pointerLockElement !== cv) cv.requestPointerLock(); });
-      wrap.querySelector('.sc-fire').addEventListener('pointerdown', e => { e.preventDefault(); this.scopeFire(); });
-      wrap.querySelector('.sc-zoom').addEventListener('click', () => this.scopeSetZoom(this.scopeZoom >= 8 ? -2 : 1));
-      wrap.querySelector('.sc-exit').addEventListener('click', () => this.scopeClose());
-      window.addEventListener('keydown', e => { const s = this._scopeScene; if (!s || !s.sys || !s.sys.isActive()) return; if (e.code === 'KeyZ') s.scopeToggle(); else if (s.scoped && e.code === 'Space') { e.preventDefault(); s.scopeFire(); } else if (s.scoped && e.code === 'Escape') s.scopeClose(); else if (s.scoped && (e.code === 'KeyX' || e.code === 'Equal' || e.code === 'NumpadAdd')) s.scopeSetZoom(1); else if (s.scoped && (e.code === 'Minus' || e.code === 'NumpadSubtract')) s.scopeSetZoom(-1); });
-      document.addEventListener('pointerlockchange', () => { const s = this._scopeScene; if (s && s.scoped && !s.touchScope && document.pointerLockElement !== cv) s.scopeClose(); });
+      cv.addEventListener('wheel', e => { const s = this._scopeScene; if (!s || !s.scoped) return; e.preventDefault(); s.scopeSetZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+      wrap.querySelector('.sc-fire').addEventListener('pointerdown', e => { e.preventDefault(); this._scopeScene.scopeFire(); });
+      wrap.querySelector('.sc-zoom').addEventListener('pointerdown', e => { e.preventDefault(); const s = this._scopeScene; s.scopeSetZoom(s.scopeZoom >= 8 ? -2 : 1); });
+      wrap.querySelector('.sc-exit').addEventListener('click', () => this._scopeScene.scopeClose());
+      window.addEventListener('keydown', e => { const s = this._scopeScene; if (!s || !s.sys || !s.sys.isActive()) return; if (e.code === 'KeyZ') s.scopeToggle(); else if (s.scoped && e.code === 'Space') { e.preventDefault(); s.scopeFire(); } else if (s.scoped && e.code === 'Escape') s.scopeClose(); else if (s.scoped && (e.code === 'KeyX' || e.code === 'KeyE' || e.code === 'Equal' || e.code === 'NumpadAdd')) s.scopeSetZoom(1); else if (s.scoped && (e.code === 'KeyQ' || e.code === 'Minus' || e.code === 'NumpadSubtract')) s.scopeSetZoom(-1); else if (s.scoped && e.code.startsWith('Arrow')) { e.preventDefault(); const k = 40; s.scopeTurn(e.code === 'ArrowLeft' ? -k : e.code === 'ArrowRight' ? k : 0, e.code === 'ArrowUp' ? -k : e.code === 'ArrowDown' ? k : 0); } });
       this.game.canvas.addEventListener('contextmenu', e => e.preventDefault());
     }
     ScopeMixin._scopeEl = this._scopeEl; this._scopeScene = this;
@@ -48,7 +63,7 @@ export const ScopeMixin = {
     el.querySelector('.sc-hint').textContent = t(this.touchScope ? 'scope.hintTouch' : 'scope.hint');
     el.querySelector('.sc-zoom').textContent = this.scopeZoom + 'x';
     this.buildScopeGrid();
-    if (!this.touchScope && cv.requestPointerLock) try { cv.requestPointerLock(); } catch (e) {}
+    if (!this.touchScope && cv.requestPointerLock) try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
   },
   scopeClose() {
     if (!this.scoped) return; this.scoped = false; const el = this._scopeEl; if (el) el.classList.remove('on');
@@ -60,13 +75,14 @@ export const ScopeMixin = {
     this.scopePitch = Math.max(-.6, Math.min(.6, this.scopePitch - dy * f / this._scopeCv.width * .9));
     if (this.player) this.player.sprite.setRotation(this.scopeYaw);
   },
-  scopeSetZoom(d) { const L = [2, 4, 8]; let i = L.indexOf(this.scopeZoom); if (i < 0) i = 0; i = Math.max(0, Math.min(2, d === -2 ? 0 : i + d)); this.scopeZoom = L[i]; const b = this._scopeEl && this._scopeEl.querySelector('.sc-zoom'); if (b) b.textContent = this.scopeZoom + 'x'; },
+  scopeSetZoom(d) { const L = [1, 2, 4, 8]; let i = L.indexOf(this.scopeZoom); if (i < 0) i = 0; i = Math.max(0, Math.min(3, d === -2 ? 0 : i + d)); this.scopeZoom = L[i]; const b = this._scopeEl && this._scopeEl.querySelector('.sc-zoom'); if (b) b.textContent = this.scopeZoom + 'x'; },
   scopeFov() { return 1.1 / this.scopeZoom; },
 
   // grilă fină cu pereții (10 px), pentru razele lunetei
   buildScopeGrid() {
     const C = 10, n = Math.ceil(this.W / C), g = new Uint8Array(n * n);
-    for (const r of this.wallRects) for (let y = Math.max(0, r.y / C | 0); y <= Math.min(n - 1, r.bottom / C | 0); y++) for (let x = Math.max(0, r.x / C | 0); x <= Math.min(n - 1, r.right / C | 0); x++) g[y * n + x] = 1;
+    const skip = new Set(this.campRects || []);
+    for (const r of this.wallRects) if (!skip.has(r)) for (let y = Math.max(0, r.y / C | 0); y <= Math.min(n - 1, r.bottom / C | 0); y++) for (let x = Math.max(0, r.x / C | 0); x <= Math.min(n - 1, r.right / C | 0); x++) g[y * n + x] = 1;
     this._sg = { C, n, g };
   },
   scopeCast(ox, oy, a, maxD) {
@@ -92,52 +108,74 @@ export const ScopeMixin = {
     const sw = Math.sin(this._swayT * 1.3) * .0025 + Math.sin(this._swayT * 2.1) * .0015, yaw = this.scopeYaw + sw, pitch = this.scopePitch + Math.cos(this._swayT * 1.7) * .002;
     this._view = { yaw, pitch, F, W, H };
     const hor = H / 2 + Math.tan(pitch) * F, tod = this.tod || 'day', biome = this.biome, maxD = 2600;
+    // cerul: panoramă care se rotește odată cu luneta
+    const sky = ART['sky_' + tod];
     X.fillStyle = SKY[tod] || SKY.day; X.fillRect(0, 0, W, H);
+    if (ok(sky)) { const sh = Math.max(hor, 1), sw2 = W * (Math.PI / 2) / f, off = (((yaw / (Math.PI / 2)) * sw2) % sw2 + sw2) % sw2; for (let x = -off; x < W; x += sw2) X.drawImage(sky, x, 0, sw2, sh); }
     X.fillStyle = GROUND[biome] || GROUND.summer; X.fillRect(0, Math.max(0, hor), W, H);
     X.fillStyle = 'rgba(0,0,0,.06)'; for (let i = 1; i < 16; i++) { const d = 60 * Math.pow(1.35, i), y = hor + EYE * F / d; if (y < H) X.fillRect(0, y, W, 1); }
-    const zb = new Float32Array(W), wc = WALLC[biome] || WALLC.summer;
+    // pereții: textura materialului, coloană cu coloană
+    const zb = new Float32Array(W), wc = WALLC[biome] || WALLC.summer, wt = ART['wall_' + (WALLMAT[biome] || 'wood')], wtOk = ok(wt), tw = H_WALL;
     for (let x = 0; x < W; x++) {
       const a = yaw + Math.atan((x - W / 2) / F), r = this.scopeCast(P.x, P.y, a, maxD), d = r.d * Math.cos(a - yaw); zb[x] = d;
-      if (r.d < Infinity) { const top = hor - (H_WALL - EYE) * F / d, bot = hor + EYE * F / d; X.fillStyle = wc[r.side]; X.fillRect(x, top, 1, bot - top); X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(x, top, 1, Math.max(1, (bot - top) * .05)); }
+      if (r.d < Infinity) {
+        const top = hor - (H_WALL - EYE) * F / d, bot = hor + EYE * F / d;
+        if (wtOk) { const hx = P.x + Math.cos(a) * r.d, hy = P.y + Math.sin(a) * r.d, u = (((r.side ? hx : hy) % tw) + tw) % tw / tw; X.drawImage(wt, Math.min(wt.naturalWidth - 1, u * wt.naturalWidth | 0), 0, 1, wt.naturalHeight, x, top, 1, bot - top); if (r.side) { X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(x, top, 1, bot - top); } }
+        else { X.fillStyle = wc[r.side]; X.fillRect(x, top, 1, bot - top); }
+      }
     }
-    // siluete: copaci și soldați, de la cei mai depărtați la cei mai apropiați
-    const sp = [];
-    for (const tr of this.trees || []) sp.push({ k: 't', x: tr.x, y: tr.y, r: tr.displayWidth * .42 });
+    // obiecte și soldați, de la cei mai depărtați la cei mai apropiați
+    const sp = [], N = this.nat || {};
+    const tl = TREES[biome] || TREES.summer;
+    for (const p of N.trees || []) { const hv = hash(p.x, p.y); sp.push({ k: 'img', img: 'tree' + tl[hv * tl.length | 0], x: p.x, y: p.y, h: (4.6 + hv * 1.6) * PXM, tint: biome === 'winter' }); }
+    for (const p of N.rocks || []) sp.push({ k: 'img', img: 'rock', x: p.x, y: p.y, h: .8 * PXM });
+    for (const p of N.bushes || []) sp.push({ k: 'img', img: biome === 'winter' || biome === 'desert' ? 'rock' : 'bush', x: p.x, y: p.y, h: (biome === 'winter' || biome === 'desert' ? .5 : .9) * PXM });
+    for (const p of this.campProps || []) sp.push({ k: 'img', img: p.k, x: p.x, y: p.y, h: p.h });
     for (const s of this.soldiers) if (s !== P && s.sprite.visible && s.alive && s.state === 'ground') sp.push({ k: 's', o: s, x: s.x, y: s.y });
     for (const o of sp) { o.dx = o.x - P.x; o.dy = o.y - P.y; o.d = Math.hypot(o.dx, o.dy); }
     sp.sort((a, b) => b.d - a.d);
-    const crown = CROWN[biome] || CROWN.summer;
+    const crown = CROWN[biome] || CROWN.summer, cr = Math.cos(yaw + Math.PI / 2), sr = Math.sin(yaw + Math.PI / 2);
     for (const s of this.soldiers) s._sbox = null;
     for (const o of sp) {
       let ang = Math.atan2(o.dy, o.dx) - yaw; while (ang > Math.PI) ang -= 6.283; while (ang < -Math.PI) ang += 6.283;
-      if (Math.abs(ang) > f * .75 || o.d > maxD) continue;
+      if (Math.abs(ang) > f * .8 || o.d > maxD) continue;
       const d = o.d * Math.cos(ang); if (d < 20) continue;
-      const sx = W / 2 + Math.tan(ang) * F, col = Math.max(0, Math.min(W - 1, Math.round(sx))); if (zb[col] < d) continue;
-      const ground = hor + EYE * F / d;
-      if (o.k === 't') {
-        const h = 5.2 * PXM * F / d, w = o.r * 2 * F / d;
-        X.fillStyle = '#5a3d22'; X.fillRect(sx - w * .06, ground - h * .45, w * .12, h * .45);
-        X.fillStyle = crown[0]; X.beginPath(); X.ellipse(sx, ground - h * .64, w * .5, h * .36, 0, 0, 6.283); X.fill();
-        X.fillStyle = crown[1]; X.beginPath(); X.ellipse(sx + w * .14, ground - h * .56, w * .28, h * .2, 0, 0, 6.283); X.fill();
+      const sx = W / 2 + Math.tan(ang) * F, ground = hor + EYE * F / d;
+      if (o.k === 'img') {
+        const im = ART[o.img], h = o.h * F / d;
+        if (!ok(im)) { if (o.img.indexOf('tree') === 0) { const w = h * .7; X.fillStyle = '#5a3d22'; X.fillRect(sx - w * .06, ground - h * .45, w * .12, h * .45); X.fillStyle = crown[0]; X.beginPath(); X.ellipse(sx, ground - h * .64, w * .5, h * .36, 0, 0, 6.283); X.fill(); } continue; }
+        const w = h * im.naturalWidth / im.naturalHeight, x0 = Math.round(sx - w / 2), x1 = Math.round(sx + w / 2);
+        // desenăm doar coloanele care nu sunt acoperite de un perete mai apropiat
+        let c = Math.max(0, x0);
+        while (c < Math.min(W, x1)) { while (c < Math.min(W, x1) && zb[c] < d) c++; let e = c; while (e < Math.min(W, x1) && zb[e] >= d) e++; if (e > c) { const u0 = (c - x0) / w, u1 = (e - x0) / w; X.drawImage(im, u0 * im.naturalWidth, 0, (u1 - u0) * im.naturalWidth, im.naturalHeight, c, ground - h, e - c, h); } c = e; }
+        if (o.tint) { X.fillStyle = 'rgba(235,242,250,.25)'; }
       } else {
-        const s = o.o, h = H_MAN * F / d, w = h * .32, v = s.sprite.body.velocity, sp2 = Math.hypot(v.x, v.y), ph = this.time.now / 1000 * (sp2 > 120 ? 12 : 7);
-        const mv = sp2 > 15, bob = mv ? Math.sin(ph) * h * .015 : 0, leg = mv ? Math.sin(ph) * w * (sp2 > 120 ? .35 : .2) : 0, top = ground - h + bob;
-        const c = s.tex === 'officer' || s.cmd ? TEAMC.officer : s.team === 'e' ? TEAMC.e : s.team === 'p' ? TEAMC.p : TEAMC.bot;
-        X.fillStyle = c[1]; X.fillRect(sx - w * .38 + leg, top + h * .55, w * .3, h * .45); X.fillRect(sx + w * .08 - leg, top + h * .55, w * .3, h * .45);
-        X.fillStyle = c[0]; X.fillRect(sx - w * .5, top + h * .2, w, h * .38); X.fillStyle = c[1]; X.fillRect(sx - w * .64, top + h * .22, w * .16, h * .3); X.fillRect(sx + w * .48, top + h * .22, w * .16, h * .3);
-        X.fillStyle = '#d4a37a'; X.beginPath(); X.arc(sx, top + h * .12, w * .24, 0, 6.283); X.fill();
-        X.fillStyle = '#4f5a40'; X.beginPath(); X.arc(sx, top + h * .1, w * .27, Math.PI, 0); X.fill();
-        s._sbox = { sx, top, h, w, d };
+        const s = o.o, h = H_MAN * F / d, v = s.sprite.body.velocity, spd = Math.hypot(v.x, v.y), col = Math.max(0, Math.min(W - 1, Math.round(sx)));
+        if (zb[col] < d) continue;
+        const tk = s.tex === 'officer' || s.cmd ? 'officer' : s.team === 'e' ? 'e' : s.team === 'p' ? 'p' : 'bot';
+        // direcția soldatului față de tine: vine spre tine (față), pleacă (spate) sau merge într-o parte (profil)
+        const tx = -o.dx / o.d, ty = -o.dy / o.d, mvx = spd > 15 ? v.x / spd : Math.cos(s.sprite.rotation), mvy = spd > 15 ? v.y / spd : Math.sin(s.sprite.rotation);
+        const dt2 = mvx * tx + mvy * ty, set = dt2 > .6 ? 'F' : dt2 < -.6 ? 'B' : (mvx * cr + mvy * sr > 0 ? 'R' : 'L');
+        const fi = spd > 15 ? 1 + (Math.floor(this.time.now / (spd > 120 ? 90 : 140)) % 4) : 0, im = ART[set + '_' + tk + fi];
+        const top = ground - h;
+        if (ok(im)) {
+          const w = h * im.naturalWidth / im.naturalHeight, G = SET[set], bx = sx - w * G.body;
+          X.drawImage(im, bx, top, w, h);
+          s._sbox = { bx, w, top, h, d, set };
+        } else {
+          const w = h * .32; X.fillStyle = '#5c6b78'; X.fillRect(sx - w * .5, top + h * .2, w, h * .8); X.fillStyle = '#d4a37a'; X.beginPath(); X.arc(sx, top + h * .12, w * .24, 0, 6.283); X.fill();
+          s._sbox = { bx: sx - w / 2, w, top, h, d, set: 'F' };
+        }
       }
     }
-    if (tod === 'night') { X.fillStyle = 'rgba(10,20,30,.45)'; X.fillRect(0, 0, W, H); } else if (tod === 'dusk') { X.fillStyle = 'rgba(60,30,40,.18)'; X.fillRect(0, 0, W, H); }
+    if (tod === 'night') { X.fillStyle = 'rgba(10,20,30,.45)'; X.fillRect(0, 0, W, H); } else if (tod === 'dusk') { X.fillStyle = 'rgba(60,30,40,.15)'; X.fillRect(0, 0, W, H); }
     // cercul lunetei și reticulul
     const R = Math.min(W, H) * .46;
     X.fillStyle = '#000'; X.beginPath(); X.rect(0, 0, W, H); X.moveTo(W / 2 + R, H / 2); X.arc(W / 2, H / 2, R, 0, Math.PI * 2); X.fill('evenodd');
     X.strokeStyle = 'rgba(0,0,0,.9)'; X.lineWidth = 1.5; X.beginPath(); X.moveTo(W / 2 - R, H / 2); X.lineTo(W / 2 - 8, H / 2); X.moveTo(W / 2 + 8, H / 2); X.lineTo(W / 2 + R, H / 2); X.moveTo(W / 2, H / 2 - R); X.lineTo(W / 2, H / 2 - 8); X.moveTo(W / 2, H / 2 + 8); X.lineTo(W / 2, H / 2 + R); X.stroke();
     X.lineWidth = 2; X.beginPath(); for (let i = 1; i < 5; i++) { X.moveTo(W / 2 - 4, H / 2 + i * R / 5); X.lineTo(W / 2 + 4, H / 2 + i * R / 5); X.moveTo(W / 2 + i * R / 5, H / 2 - 4); X.lineTo(W / 2 + i * R / 5, H / 2 + 4); X.moveTo(W / 2 - i * R / 5, H / 2 - 4); X.lineTo(W / 2 - i * R / 5, H / 2 + 4); } X.stroke();
     X.strokeStyle = '#111'; X.lineWidth = 8; X.beginPath(); X.arc(W / 2, H / 2, R, 0, 6.283); X.stroke();
-    const w = P.w; if (w) { X.fillStyle = '#fff'; X.font = '600 ' + Math.round(H * .045) + 'px sans-serif'; X.textAlign = 'right'; X.fillText(w.mag + ' / ' + (w.reserve === Infinity ? '∞' : w.reserve), W - 24, H - 24); X.textAlign = 'left'; }
+    const w = P.w; if (w) { X.fillStyle = '#fff'; X.font = '600 ' + Math.round(H * .045) + 'px sans-serif'; X.textAlign = 'right'; X.fillText(w.mag + ' / ' + (w.reserve === Infinity ? '∞' : w.reserve), W - 24, H - 24); X.textAlign = 'left'; X.fillText(this.scopeZoom + 'x', 24, H - 24); }
     if (this._scopeFlash > 0) { X.fillStyle = 'rgba(255,240,200,' + this._scopeFlash.toFixed(2) + ')'; X.fillRect(0, 0, W, H); this._scopeFlash -= .08; }
     if (this._scopeMsg && this.time.now < this._scopeMsgT) { X.fillStyle = '#ffe08a'; X.font = '600 ' + Math.round(H * .05) + 'px sans-serif'; X.textAlign = 'center'; X.fillText(this._scopeMsg, W / 2, H * .18); X.textAlign = 'left'; }
   },
@@ -147,11 +185,14 @@ export const ScopeMixin = {
     if (!shot) return;
     this._scopeFlash = .45;
     const W = v.W, H = v.H; let best = null;
-    for (const s of this.soldiers) { const b = s._sbox; if (!b || !s.alive) continue; if (W / 2 < b.sx - b.w * .66 || W / 2 > b.sx + b.w * .66 || H / 2 < b.top || H / 2 > b.top + b.h) continue; if (!best || b.d < best._sbox.d) best = s; }
+    const zoneOf = b => { const G = SET[b.set] || SET.F, u = (W / 2 - b.bx) / b.w, rel = (H / 2 - b.top) / b.h; if (rel < 0 || rel > 1) return null;
+      if (rel < .17) return Math.abs(u - G.head) < .15 ? 'head' : null;
+      if (rel < .55) return Math.abs(u - G.body) < G.bw ? 'body' : Math.abs(u - G.body) < G.bw + .16 ? 'arm' : null;
+      return Math.abs(u - G.body) < .22 ? 'leg' : null; };
+    let zone = null;
+    for (const s of this.soldiers) { const b = s._sbox; if (!b || !s.alive) continue; const z = zoneOf(b); if (!z) continue; if (!best || b.d < best._sbox.d) { best = s; zone = z; } }
     const say = (m, ms = 1300) => { this._scopeMsg = m; this._scopeMsgT = this.time.now + ms; };
     if (!best) { say(t('scope.miss')); return; }
-    const b = best._sbox, rel = (H / 2 - b.top) / b.h, dx = Math.abs(W / 2 - b.sx) / b.w;
-    const zone = rel < .24 && dx < .3 ? 'head' : rel < .58 && dx < .5 ? 'body' : rel < .58 ? 'arm' : 'leg';
     const dmg = zone === 'head' ? 9999 : zone === 'body' ? P.w.dmg * (P.dmgMul || 1) : P.w.dmg * .5 * (P.dmgMul || 1);
     const wasAlive = best.alive; best.damage(dmg, P, zone === 'head');
     this.stats.headshots = (this.stats.headshots || 0) + (zone === 'head' ? 1 : 0);
