@@ -161,6 +161,7 @@ const DICT = {
     'end.err': "Couldn't reach the server. Your result was not counted.",
     'end.quit': 'You left the match early.',
 
+    'scope.hint': 'Move the mouse to aim · click or Space to fire · right click, Z or Esc to leave', 'scope.hintTouch': 'Drag to aim · round button to fire', 'scope.miss': 'Missed', 'scope.head': 'Headshot', 'scope.body': 'Body hit', 'scope.arm': 'Arm hit', 'scope.leg': 'Leg hit', 'scope.kill': 'eliminated', 'scope.headFeed': 'Headshot!', 'xp.heads': 'Headshots × {n}', 'tc.scope': 'Scope', 'keys.scope': '<kbd>Z</kbd> or right click: sniper scope (with the sniper rifle)',
     'xp.part': 'Participation', 'xp.surv': 'Survival ({s})', 'xp.kills': 'Eliminations × {n}', 'xp.realKills': 'Players eliminated × {n}',
     'xp.win': 'Victory', 'xp.top3': 'Top 3', 'xp.top10': 'Top 10', 'xp.topHalf': 'Top half',
     'xp.map': 'Secret map found', 'xp.cache': 'Rocket launcher dug up', 'xp.turrets': 'Turrets destroyed × {n}', 'xp.tank': 'Tank stolen',
@@ -359,6 +360,7 @@ const DICT = {
     'end.err': 'Nu am putut contacta serverul. Rezultatul nu a fost înregistrat.',
     'end.quit': 'Ai părăsit meciul înainte de final.',
 
+    'scope.hint': 'Mișcă mouse-ul ca să ținești · clic sau Spațiu ca să tragi · clic dreapta, Z sau Esc ca să ieși', 'scope.hintTouch': 'Trage cu degetul ca să ținești · butonul rotund ca să tragi', 'scope.miss': 'Ratat', 'scope.head': 'Lovitură în cap', 'scope.body': 'Lovit în corp', 'scope.arm': 'Lovit în braț', 'scope.leg': 'Lovit în picior', 'scope.kill': 'eliminat', 'scope.headFeed': 'Lovitură în cap!', 'xp.heads': 'Lovituri în cap × {n}', 'tc.scope': 'Lunetă', 'keys.scope': '<kbd>Z</kbd> sau clic dreapta: luneta (cu pușca cu lunetă)',
     'xp.part': 'Participare', 'xp.surv': 'Supraviețuire ({s})', 'xp.kills': 'Eliminări × {n}', 'xp.realKills': 'Jucători eliminați × {n}',
     'xp.win': 'Victorie', 'xp.top3': 'Top 3', 'xp.top10': 'Top 10', 'xp.topHalf': 'Prima jumătate',
     'xp.map': 'Hartă secretă găsită', 'xp.cache': 'Lansator dezgropat', 'xp.turrets': 'Turele distruse × {n}', 'xp.tank': 'Tanc furat',

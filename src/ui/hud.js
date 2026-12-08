@@ -17,6 +17,7 @@ export const ui = {
     const P = sc.player, z = sc.zone, S = sc.secret, M = sc.mission;
     $('alive').textContent = sc.soldiers.filter(s => s.alive && (!M || s.team === 'e')).length; $('kills').textContent = P.kills;
     const hp = Math.max(0, Math.ceil(P.hp)); $('hpb').style.width = Math.min(100, hp / P.maxHp * 100) + '%'; $('hpt').textContent = t('hud.hp', { n: hp });
+    { const sb = $('scopeBtn'); if (sb) sb.hidden = !(sc.hasScope && sc.hasScope()); }
     $('airBtn').hidden = !(P.strikes > 0 && P.alive && P.state === 'ground'); $('airN').textContent = P.strikes || '';
     $('arb').style.width = Math.ceil(P.armor) + '%'; $('art').textContent = P.armor > 0 ? t('hud.vest', { n: Math.ceil(P.armor) }) : '';
     $('med').textContent = P.medkits; $('gren').textContent = P.grenades;

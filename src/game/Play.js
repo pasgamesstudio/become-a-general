@@ -5,6 +5,8 @@ import { SIZES, BOOM, AIR, DIG, ZF, DPS, CALLSIGNS, genLoot, clamp, mulberry32, 
 import { MissionMixin, PLANT } from './mission.js';
 import { FxMixin } from './fx.js';
 import { LightMixin, TOD } from './light.js';
+import { MapGenMixin } from './mapgen.js';
+import { ScopeMixin } from './scope.js';
 import { bang } from './audio.js';
 import { makeTextures, makeBiomeTextures, BIOMES, K } from './textures.js';
 import { Tank, Turret, Soldier, JEEP_MG } from './entities.js';
@@ -70,6 +72,7 @@ export class Play extends Phaser.Scene{
     this.perf={t:0,n:0,grace:1.5};
     this.initFx();
     this.initLight();
+    this.scopeInit();
     if(this.cam.postFX&&!LOWEND&&Q.level>=2){const cm=this.cam.postFX.addColorMatrix();cm.saturate(.18);cm.contrast(.08,true);this.cam.postFX.addVignette(.5,.5,.88,.34);}   // culori mai vii + margini umbrite (doar WebGL)
     // umbre de nori care trec încet peste hartă
     this.clouds=[];for(let i=0;i<(Q.level>=2?Math.round(W/(LOWEND?1600:700)):0);i++){const c=this.add.image(Math.random()*W,Math.random()*W,'cloud').setDepth(24).setAlpha(.13+Math.random()*.06).setScale(K*(3.5+Math.random()*3)).setRotation(Math.random()*6.28);c.vx=14+Math.random()*10;c.vy=6+Math.random()*6;this.clouds.push(c);}
@@ -125,6 +128,7 @@ export class Play extends Phaser.Scene{
     else{this.game.scale.setZoom(1);this.game.scale.resize(window.innerWidth,window.innerHeight);this.cam.setZoom(this.baseZoom());}
     p.grace=1.5;}
   blurCv(mc,S,px){const t=this._tmpCv||(this._tmpCv=document.createElement('canvas'));t.width=S;t.height=S;t.getContext('2d').drawImage(mc.canvas,0,0);mc.clearRect(0,0,S,S);mc.filter='blur('+Math.max(1,px).toFixed(1)+'px)';mc.drawImage(t,0,0);mc.filter='none';t.width=1;t.height=1;}
+  dryR(x,y,r){for(let k=r;k>=8;k-=3)if(!this.near(this.wg,x,y,k+4))return k;return 0;}   // raza drumului fără să intre în apă
   treeSet(){const p={summer:['tree_s',6],autumn:['tree_a',8],winter:['tree_w',6]}[this.biome];if(!p||!this.textures.exists('spr_'+p[0]+'0'))return null;
     if(!this._ts){this._ts=[];for(let i=0;i<p[1];i++)if(this.textures.exists('spr_'+p[0]+i))this._ts.push('spr_'+p[0]+i);}return this._ts;}
   boxKey(k){return this.textures.exists('spr_'+k)?'spr_'+k:null;}
@@ -178,87 +182,7 @@ export class Play extends Phaser.Scene{
     const seg=(p,q)=>{const L=Math.hypot(q.x-p.x,q.y-p.y),m=Math.max(1,Math.ceil(L/12)),o=[];for(let k=0;k<=m;k++){const t=k/m,x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t;if(this.inWater(x,y))return null;o.push({x,y});}return o;};
     const c0=seg(s0,e0),c1=seg(e1,s1);if(!c0||!c1){return null;}
     return {x:cx,y:cy,a:Math.atan2(ny,nx),len:wd+60,c0,c1};}
-  addRoad(a,b,depth=0){
-    const R=this.rng,d=Math.hypot(b.x-a.x,b.y-a.y);if(d<20)return;
-    const BX=new Phaser.Geom.Rectangle(this.base.x-70,this.base.y-70,this.base.width+140,this.base.height+140);
-    if(depth<2&&!a.gate&&!b.gate&&Phaser.Geom.Intersects.LineToRectangle(new Phaser.Geom.Line(a.x,a.y,b.x,b.y),BX)){
-      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,cs=[[BX.x,BX.y],[BX.right,BX.y],[BX.x,BX.bottom],[BX.right,BX.bottom]].sort((p,q)=>Math.hypot(p[0]-mx,p[1]-my)-Math.hypot(q[0]-mx,q[1]-my))[0];
-      const c={x:cs[0],y:cs[1]};this.addRoad(a,c,depth+1);this.addRoad(c,b,depth+1);return;}
-    const pts=[{x:a.x,y:a.y}],k=Math.max(2,Math.round(d/160)),px=-(b.y-a.y)/d,py=(b.x-a.x)/d;let off=0;
-    for(let i=1;i<k;i++){off=clamp(off+(R()-.5)*70,-90,90);const t=i/k;pts.push({x:a.x+(b.x-a.x)*t+px*off,y:a.y+(b.y-a.y)*t+py*off});}
-    pts.push({x:b.x,y:b.y});
-    const S=[];for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],L=Math.hypot(q.x-p.x,q.y-p.y),m=Math.max(1,Math.ceil(L/16));for(let j=0;j<m;j++)S.push({x:p.x+(q.x-p.x)*j/m,y:p.y+(q.y-p.y)*j/m});}
-    S.push(pts[pts.length-1]);
-    // niciun drum prin bază: punctele care ar intra în ea sunt împinse pe marginea ei (doar drumul spre poartă ajunge la poartă)
-    {const B=this.base,BI=new Phaser.Geom.Rectangle(B.x-36,B.y-36,B.width+72,B.height+72),G=a.gate?a:b.gate?b:null;
-      for(const p of S){if(!BI.contains(p.x,p.y)||(G&&Math.hypot(p.x-G.x,p.y-G.y)<80&&!B.contains(p.x,p.y)))continue;const dl=p.x-BI.x,dr=BI.right-p.x,dt=p.y-BI.y,db=BI.bottom-p.y,m=Math.min(dl,dr,dt,db);
-        if(m===dl)p.x=BI.x;else if(m===dr)p.x=BI.right;else if(m===dt)p.y=BI.y;else p.y=BI.bottom;}}
-    let run=-1;const extra=[];
-    for(let i=0;i<S.length;i++){const w=this.inWater(S[i].x,S[i].y);S[i].w=w;
-      if(w&&run<0)run=Math.max(0,i-1);
-      if(!w&&run>=0){const s0=S[run],s1=S[i],pb=this.perpBridge(S,run,i);
-        if(pb){if(this.addBridge(pb.x,pb.y,pb.a,pb.len))extra.push(pb.c0,pb.c1);
-          else{const q=this.bridges.find(q=>Math.hypot(q.x-pb.x,q.y-pb.y)<(q.len+pb.len)/2+60);   // e deja un pod aproape: drumul merge pe el
-            if(q){const h=q.len/2-6,E=[{x:q.x-Math.cos(q.a)*h,y:q.y-Math.sin(q.a)*h},{x:q.x+Math.cos(q.a)*h,y:q.y+Math.sin(q.a)*h}],f=Math.hypot(E[0].x-s0.x,E[0].y-s0.y)<Math.hypot(E[1].x-s0.x,E[1].y-s0.y)?0:1;
-              const sg=(p,r)=>{const L=Math.hypot(r.x-p.x,r.y-p.y),m=Math.max(1,Math.ceil(L/12)),o=[];for(let k=0;k<=m;k++){const t=k/m,x=p.x+(r.x-p.x)*t,y=p.y+(r.y-p.y)*t;if(this.inWater(x,y))return null;o.push({x,y});}return o;},c0=sg(s0,E[f]),c1=sg(E[1-f],s1);if(c0&&c1)extra.push(c0,c1);}}}
-        else this.addBridge((s0.x+s1.x)/2,(s0.y+s1.y)/2,Math.atan2(s1.y-s0.y,s1.x-s0.x),Math.hypot(s1.x-s0.x,s1.y-s0.y)+60);run=-1;}}
-    const dry=S.filter(s=>!s.w);this.roads.push(dry);for(const s of dry)this.markCircle(this.rg,s.x,s.y,24,1);
-    for(const c of extra){this.roads.push(c);for(const q of c)this.markCircle(this.rg,q.x,q.y,24,1);}
-  }
-  genMap(){
-    const W=this.W,H=this.houses,R=this.rng,C=20,n=Math.ceil(W/C),b=this.biome,B=this.B;
-    Object.assign(this,{wc:C,wn:n,wg:new Uint8Array(n*n),rg:new Uint8Array(n*n),sg:new Uint8Array(n*n),water:[],bridges:[],roads:[],rough:[],villages:[]});
-    this.genWater();this.genRough();
-    // sate
-    const nv={mica:2,medie:3,mare:4}[this.sizeKey];
-    for(let i=0;i<300&&this.villages.length<nv;i++){const x=W*.15+R()*W*.7,y=W*.15+R()*W*.7;if(this.wetNear(x,y,170)||this.near(this.sg,x,y,60))continue;if(this.villages.some(v=>Math.hypot(v.x-x,v.y-y)<W*.26))continue;this.villages.push({x,y});}
-    // baza neutră (departe de sate și de apă), cu porți pe două laturi opuse
-    const bw=460,bh=380;this.baseVert=R()<.5;
-    for(let i=0;i<200;i++){const r=new Phaser.Geom.Rectangle(W*.15+R()*(W*.7-bw),W*.15+R()*(W*.7-bh),bw,bh);this.base=r;
-      if(!this.rectWet(r,40)&&!this.villages.some(v=>Math.hypot(v.x-r.centerX,v.y-r.centerY)<Math.min(780,W*.24)))break;}
-    const BR=this.base;
-    // drumuri: legăm satele între ele (arbore de lungime minimă) și baza de cel mai apropiat sat, prin poartă
-    const v0=this.villages.slice().sort((p,q)=>Math.hypot(p.x-BR.centerX,p.y-BR.centerY)-Math.hypot(q.x-BR.centerX,q.y-BR.centerY))[0]||{x:W/2,y:W/2};
-    const gate=this.baseVert?{x:BR.centerX,y:v0.y<BR.centerY?BR.y-6:BR.bottom+6,gate:true}:{x:v0.x<BR.centerX?BR.x-6:BR.right+6,y:BR.centerY,gate:true};
-    const nodes=[...this.villages,gate],done=[nodes[0]],left=nodes.slice(1);
-    while(left.length){let best=null;for(const a of done)for(const q of left){const d=Math.hypot(a.x-q.x,a.y-q.y);if(!best||d<best.d)best={a,q,d};}done.push(best.q);left.splice(left.indexOf(best.q),1);this.addRoad(best.a,best.q);}
-    for(const v of this.villages)this.markCircle(this.rg,v.x,v.y,62,1,this.wg);
-    // dacă niciun drum nu trece râul, punem totuși două poduri
-    if(this.riverPts.length){const rb=this.bridges.filter(q=>this.riverPts.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<90));
-      for(const t of [.3,.68]){if(rb.length>=2)break;const i=Math.round(t*(this.riverPts.length-1)),p=this.riverPts[i],q0=this.riverPts[Math.max(0,i-2)],q1=this.riverPts[Math.min(this.riverPts.length-1,i+2)];
-        if(p.x<80||p.y<80||p.x>W-80||p.y>W-80||rb.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<400))continue;
-        // podul vine pe un drum: drum de o parte și de alta a râului, legat de cel mai apropiat drum/sat de pe fiecare mal
-        const a=Math.atan2(q1.y-q0.y,q1.x-q0.x)+Math.PI/2,nx=Math.cos(a),ny=Math.sin(a);let A=null,B=null;
-        for(let D=170;D<=420&&!(A&&B);D+=30){const a1={x:p.x+nx*D,y:p.y+ny*D},b1={x:p.x-nx*D,y:p.y-ny*D},okp=q=>q.x>90&&q.y>90&&q.x<W-90&&q.y<W-90&&!this.inWater(q.x,q.y);if(!A&&okp(a1))A=a1;if(!B&&okp(b1))B=b1;}
-        if(!A||!B)continue;
-        {let runs=0,prev=false;for(let t=0;t<=1;t+=.02){const w=this.inWater(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t);if(w&&!prev)runs++;prev=w;}if(runs!==1)continue;}   // o singură traversare, nu pe un cot
-        const side=q=>Math.sign((q.x-p.x)*nx+(q.y-p.y)*ny),near=(E)=>{const sd=side(E);let best=null,bd=1e9;for(const S of this.roads)for(let k=0;k<S.length;k+=3){const q=S[k];if(side(q)!==sd||this.inWater(q.x,q.y))continue;const d=Math.hypot(q.x-E.x,q.y-E.y);if(d<bd){bd=d;best=q;}}for(const v of this.villages){if(side(v)!==sd)continue;const d=Math.hypot(v.x-E.x,v.y-E.y);if(d<bd){bd=d;best=v;}}return best;};
-        const nA=near(A),nB=near(B);if(!nA||!nB)continue;   // fără drum de legătură pe ambele maluri nu punem pod
-        this.addRoad(nA,A);this.addRoad(A,B);this.addRoad(B,nB);rb.push({x:p.x,y:p.y});}}
-    // case: majoritatea în sate, câteva ferme izolate; nu pe drum, apă sau teren greu
-    let tries=0;
-    while(H.length<this.cfg.houses&&tries++<2500){
-      const w=234+R()*200|0,h=208+R()*150|0;let cx,cy;
-      if(this.villages.length&&R()<.82){const v=this.villages[H.length%this.villages.length],a=R()*6.283,d=110+R()*340;cx=v.x+Math.cos(a)*d;cy=v.y+Math.sin(a)*d;}
-      else{cx=200+R()*(W-400);cy=200+R()*(W-400);}
-      const x=clamp(cx-w/2,140,W-140-w),y=clamp(cy-h/2,140,W-140-h),rect=new Phaser.Geom.Rectangle(x,y,w,h),pad=new Phaser.Geom.Rectangle(x-60,y-60,w+120,h+120);
-      if(this.rectWet(rect,30)||this.rectHits(this.rg,rect,12)||this.rectHits(this.sg,rect,6)||H.some(o=>Phaser.Geom.Intersects.RectangleToRectangle(pad,o))||Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(x-90,y-90,w+180,h+180),BR))continue;
-      H.push(rect);}
-    this.drawTerrain();
-    H.forEach(r=>this.makeHouse(r));this.makeBase(BR);
-    const all=[...H,BR],free=(x,y,m)=>!this.wetNear(x,y,Math.max(m,26))&&!this.near(this.rg,x,y,Math.max(m*.7,20))&&!this.near(this.sg,x,y,8)&&!all.some(h=>x>h.x-m&&x<h.right+m&&y>h.y-m&&y<h.bottom+m),rnd=()=>60+R()*(W-120);
-    this.trees=[];for(let i=0,k=W*W/42000*B.trees*(this.treeSet()?.6:1)|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,this.treeSet()?70:45))continue;const ts=this.treeSet(),tk=ts?ts[R()*ts.length|0]:'tree'+(R()*3|0)+'@'+b,sc=ts?K*(2+R()*.6):K,rot=ts?R()*6.283:0;this.add.image(x+12,y+15,tk).setScale(sc*1.06).setRotation(rot).setTint(0x000000).setAlpha(.3).setDepth(3);const t=this.physics.add.staticImage(x,y,tk).setScale(sc).setRotation(rot).refreshBody().setDepth(20).setAlpha(ts?1:.94);this.fxSway(t,1.4);t.body.setCircle(13,t.displayWidth/2-13,t.displayHeight/2-13);this.solids.push(t);if(ts)this.trees.push(t);}
-    for(let i=0,k=W*W/140000|0;i<k;i++){const x=rnd(),y=rnd();if(!free(x,y,30))continue;const ra=this.textures.exists('spr_rock'),r=this.physics.add.staticImage(x,y,ra?'spr_rock':'rock@'+b).setScale(K).refreshBody().setDepth(5);if(ra){r.setRotation(R()*6.283);if(b==='winter')r.setTint(0xe6ecf2);else if(b==='desert')r.setTint(0xf0dcb8);r.body.setCircle(17,r.displayWidth/2-17,r.displayHeight/2-17);}else r.body.setCircle(14,6,2);this.solids.push(r);}
-    for(let i=0,k=W*W/90000*B.bushes|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20)){const ts=this.treeSet(),bu=ts?this.add.image(x,y,ts[R()*ts.length|0]).setScale(K*(.55+R()*.2)).setDepth(19).setRotation(R()*6.283):this.add.image(x,y,'bush@'+b).setScale(K).setDepth(19).setAlpha(.92).setRotation(R()*6.283);this.fxSway(bu,2.5);}}
-    for(let i=0,k=W*W/380000|0;i<k;i++){const x=rnd(),y=rnd();if(free(x,y,20))this.addBag(x,y,genLoot(R));}
-    // lăzi militare cu lansator de rachete (2 rachete), împrăștiate pe hartă
-    for(let i=0,k=this.mission?1:{mica:3,medie:5,mare:8}[this.sizeKey],tries=0;i<k&&tries<400;tries++){const x=rnd(),y=rnd();if(!free(x,y,40)||this.nearBase(x,y))continue;const it=[{type:'weapon',id:'javelin',ammo:2}];if(R()<.4)it.push({type:'grenade',n:1});this.addBag(x,y,it,'crate');i++;}
-    // locul secret unde e îngropat Javelin + 3 genți din case care conțin harta
-    if(this.mission)return;
-    for(let i=0;i<300&&!this.secret;i++){const x=W*.15+R()*W*.7,y=W*.15+R()*W*.7;if(free(x,y,80)&&!this.solids.some(o=>Math.hypot(o.x-x,o.y-y)<50))this.secret={x,y,found:false};}
-    if(!this.secret)this.secret={x:W*.3,y:W*.3,found:false};
-    const inH=this.bags.filter(q=>H.some(h=>Phaser.Geom.Rectangle.Contains(h,q.x,q.y)));shuffle(inH,R);inH.slice(0,3).forEach(q=>q.items.push({type:'map'}));
-  }
+
   /* desenul terenului: decorațiunile folosesc Math.random (doar aspect), forma hărții vine din seed */
   drawTerrain(){
     const B=this.B,TAU=6.2832,rnd=Math.random,rf=B.rough;
@@ -279,9 +203,9 @@ export class Play extends Phaser.Scene{
     else if(!wtex){w2.lineStyle(2,0xbfe6f5,.55);circ.forEach((c,i)=>{if(i%2)return;const a=rnd()*TAU,d=rnd()*c.r*.6;w2.beginPath();w2.arc(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,9+rnd()*8,Math.PI*1.1,Math.PI*1.9);w2.strokePath();});
       this.tweens.add({targets:w2,alpha:.25,duration:1800,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
     const gr=this.add.graphics().setDepth(1.1),[re,rc]=B.road;
-    if(this.real){gr.feather=9;gr.fillStyle(0x000000,.2);for(const S of this.roads)for(const s of S)gr.fillCircle(s.x,s.y,28);for(const v of this.villages)gr.fillCircle(v.x,v.y,70);}
+    if(this.real){gr.feather=9;gr.fillStyle(0x000000,.2);for(const S of this.roads)for(const s of S){const k=this.dryR(s.x,s.y,28);if(k)gr.fillCircle(s.x,s.y,k);}for(const v of this.villages)gr.fillCircle(v.x,v.y,70);}
     else{gr.fillStyle(re);for(const S of this.roads)for(const s of S)gr.fillCircle(s.x,s.y,25);for(const v of this.villages)gr.fillCircle(v.x,v.y,66);}
-    if(this.real){const grm=this.add.graphics().setDepth(1.12);grm.texFill=this.real.road;grm.feather=5;grm.fillStyle(0xffffff);for(const S of this.roads)for(const s of S)grm.fillCircle(s.x,s.y,23);for(const v of this.villages)grm.fillCircle(v.x,v.y,62);}
+    if(this.real){const grm=this.add.graphics().setDepth(1.12);grm.texFill=this.real.road;grm.feather=5;grm.fillStyle(0xffffff);for(const S of this.roads)for(const s of S){const k=this.dryR(s.x,s.y,23);if(k)grm.fillCircle(s.x,s.y,k);}for(const v of this.villages)grm.fillCircle(v.x,v.y,62);}
     else{gr.fillStyle(rc);for(const S of this.roads)for(const s of S)gr.fillCircle(s.x,s.y,19);for(const v of this.villages)gr.fillCircle(v.x,v.y,58);}
     if(!this.real){gr.fillStyle(re,.5);}else gr.fillStyle(0x000000,0);for(const S of this.roads)for(let i=1;i<S.length-1;i++){const dx=S[i+1].x-S[i-1].x,dy=S[i+1].y-S[i-1].y,l=Math.hypot(dx,dy)||1,px=-dy/l*9,py=dx/l*9;gr.fillCircle(S[i].x+px,S[i].y+py,2.4);gr.fillCircle(S[i].x-px,S[i].y-py,2.4);}
     for(const v of this.villages){gr.fillStyle(0x6a5a40);gr.fillCircle(v.x,v.y,13);gr.fillStyle(0x2b4a5c);gr.fillCircle(v.x,v.y,9);}
@@ -294,14 +218,17 @@ export class Play extends Phaser.Scene{
       pg.lineStyle(5,0x3d2c16);for(const e of [-27,27])pg.lineBetween(q.x-cs*q.len/2-sn*e,q.y-sn*q.len/2+cs*e,q.x+cs*q.len/2-sn*e,q.y+sn*q.len/2+cs*e);}
   }
   walls(r,t,gap,doors,color,fence,center,mat){
-    const R=this.rng;
+    const R=this.rng,pos=doors instanceof Map?doors:null;
     for(const s of ['t','b','l','r']){const hz=s==='t'||s==='b',len=hz?r.width:r.height,x0=s==='r'?r.right-t:r.x,y0=s==='b'?r.bottom-t:r.y;
-      const segs=doors.has(s)?(()=>{const p=center?(len-gap)/2:30+R()*(len-60-gap);return[[0,p],[p+gap,len-p-gap]];})():[[0,len]];
+      const segs=doors.has(s)?(()=>{const p=pos?pos.get(s):center?(len-gap)/2:30+R()*(len-60-gap);return[[0,p],[p+gap,len-p-gap]];})():[[0,len]];
       for(const [o,l] of segs){if(hz)this.addWall(x0+o,y0,l,t,color,fence,mat);else this.addWall(x0,y0+o,t,l,color,fence,mat);}
       // ușile caselor: barieră invizibilă doar pentru vehicule (soldații și gloanțele trec)
       if(doors.has(s)&&!fence&&segs.length>1){const p=segs[0][1],z=hz?this.add.zone(x0+p+gap/2,y0+t/2,gap,t+30):this.add.zone(x0+t/2,y0+p+gap/2,t+30,gap);this.physics.add.existing(z,true);this.vehBlocks.push(z);}}}
-  makeHouse(r){
-    const R=this.rng;
+  makeHouse(r,doors){
+    const R=this.rng;doors=doors||new Map([['b',Math.round((r.width-64)/2)]]);
+    // zonele din dreptul ușilor rămân libere (nicio mobilă, nicio pradă)
+    const doorZ=[...doors].map(([sd,pp])=>{const D=78,G=64+20;return sd==='t'?{x:r.x+pp+32,y:r.y+D/2,w:G,h:D}:sd==='b'?{x:r.x+pp+32,y:r.bottom-D/2,w:G,h:D}:sd==='l'?{x:r.x+D/2,y:r.y+pp+32,w:D,h:G}:{x:r.right-D/2,y:r.y+pp+32,w:D,h:G};});
+    this._doorZ=doorZ;
     this.add.rectangle(r.centerX+10,r.centerY+10,r.width,r.height,0x000000,.25).setDepth(1.5);
     const wood=this.biome==='desert'?0xb08a5c:this.biome==='winter'?0x8a6e52:0x8d6e4c,rnd=Math.random;
     const fk='spr_floor_'+({summer:'planks',autumn:'tiles',winter:'stone',desert:'tiles'}[this.biome]||'planks'),fart=this.textures.exists(fk);
@@ -312,7 +239,8 @@ export class Play extends Phaser.Scene{
     if(!fart)for(let y=r.y,row=0;y<r.bottom;y+=14,row++){let x=r.x-(row%3)*30;while(x<r.right){const L=60+rnd()*70,x0=Math.max(x,r.x),x1=Math.min(x+L,r.right);g.fillStyle(rnd()<.5?0x000000:0xffffff,.05+rnd()*.05);g.fillRect(x0,y,x1-x0,Math.min(14,r.bottom-y));g.lineStyle(1,0x3d2c18,.35);g.lineBetween(x1,y,x1,Math.min(y+14,r.bottom));x+=L;}g.lineStyle(1,0x3d2c18,.4);g.lineBetween(r.x,y,r.right,y);}
     // mobilier (doar decor): pat într-un colț, bibliotecă/șemineu lângă peretele de sus, masă cu covor dedesubt, lucruri prin colțuri — fără să se suprapună
     const art=this.textures.exists('spr_rug0')&&this.textures.exists('spr_f_table');
-    if(art){const placed=[],ok=(x,y,w,h)=>x-w/2>=r.x+12&&x+w/2<=r.right-12&&y-h/2>=r.y+12&&y+h/2<=r.bottom-12&&!placed.some(q=>Math.abs(q.x-x)<(q.w+w)/2+8&&Math.abs(q.y-y)<(q.h+h)/2+8);
+    const placed=[...doorZ],ok=(x,y,w,h)=>x-w/2>=r.x+12&&x+w/2<=r.right-12&&y-h/2>=r.y+12&&y+h/2<=r.bottom-12&&!placed.some(q=>Math.abs(q.x-x)<(q.w+w)/2+8&&Math.abs(q.y-y)<(q.h+h)/2+8);
+    if(art){
       const put=(key,sc,rot,pick)=>{if(!this.textures.exists(key))return null;const im=this.add.image(0,0,key).setScale(sc).setRotation(rot).setDepth(1.97),sw=rot?im.displayHeight:im.displayWidth,sh=rot?im.displayWidth:im.displayHeight;
         for(let t=0;t<30;t++){const [x,y]=pick(sw,sh);if(ok(x,y,sw,sh)){im.setPosition(x,y);placed.push({x,y,w:sw,h:sh});return im;}}im.destroy();return null;};
       if(r.width>220)put('spr_bed'+(rnd()*14|0),K*1.4,-Math.PI/2,(w,h)=>[rnd()<.5?r.x+14+w/2:r.right-14-w/2,r.bottom-14-h/2]);
@@ -337,19 +265,27 @@ export class Play extends Phaser.Scene{
       else{g.fillStyle(0x000000,.25);g.fillRect(bx+4,by+5,56,34);g.fillStyle(0x6a4a2a);g.fillRect(bx,by,56,34);g.fillStyle(0xd9d2bf);g.fillRect(bx+3,by+3,50,28);g.fillStyle(0xeeeae0);g.fillRect(bx+40,by+6,11,22);g.fillStyle(0x6a7a8a);g.fillRect(bx+3,by+3,30,28);}}
     if(false){const P=['plant0','plant1','plant2','plant3','books','lamp','globe','chest2'];for(let i=0,k=1+rnd()*2|0;i<k;i++){const cx=rnd()<.5?r.x+36:r.right-36,cy=rnd()<.5?r.y+36:r.bottom-36;this.add.image(cx,cy,'spr_prop_'+P[rnd()*P.length|0]).setScale(K*1.1).setDepth(1.97);}}
     }
-    const sides=['t','b','l','r'];this.walls(r,20,64,new Set([sides[R()*4|0],sides[R()*4|0]]),this.biome==='desert'?0x7a5c3a:0x433f37,false,false,{summer:'wood',autumn:'brick',winter:'stone',desert:'plaster'}[this.biome]);
-    for(let i=0,k=1+R()*3|0;i<k;i++)this.addBag(r.x+34+R()*(r.width-68),r.y+34+R()*(r.height-68),genLoot(R));
+    this.walls(r,20,64,doors,this.biome==='desert'?0x7a5c3a:0x433f37,false,false,{summer:'wood',autumn:'brick',winter:'stone',desert:'plaster'}[this.biome]);
+    // prada din casă: doar pe podea liberă (nu pe pat, șemineu, masă sau în fața ușii)
+    for(let i=0,k=1+R()*3|0;i<k;i++){for(let t=0;t<40;t++){const x=r.x+40+R()*(r.width-80),y=r.y+40+R()*(r.height-80);if(ok(x,y,34,30)){placed.push({x,y,w:34,h:30});this.addBag(x,y,genLoot(R));break;}}}
   }
   makeBase(r){
-    // bază militară neutră: a nimănui, cu gard, două porți, lăzi, o geantă cu Javelin și tancul
-    this.add.rectangle(r.centerX,r.centerY,r.width,r.height,0x5f5e57).setDepth(1.5);
-    if(this.real&&this.textures.exists('real_asphalt')){const ga=this.add.graphics().setDepth(1.505);ga.texFill={key:'asphalt',tile:300};ga.fillStyle(0xffffff);ga.fillRect(r.x,r.y,r.width,r.height);}
-    const g=this.add.graphics().setDepth(1.51);g.lineStyle(1,0x52514b,.4);for(let x=r.x+40;x<r.right;x+=40)g.lineBetween(x,r.y,x,r.bottom);for(let y=r.y+40;y<r.bottom;y+=40)g.lineBetween(r.x,y,r.right,y);
-    g.lineStyle(5,0xd8b03a,.75);g.strokeRect(r.x+18,r.y+18,r.width-36,r.height-36);
-    g.fillStyle(0xd8b03a,.85);const cx=r.centerX,cy=r.centerY+10;g.strokeCircle(cx,cy,62);
-    this.add.text(cx,r.y+44,t(this.mission?'base.enemy':'base.label'),{fontFamily:'Black Ops One, sans-serif',fontSize:'28px',color:'#e6d39a',resolution:DPR*1.5}).setOrigin(.5).setAlpha(.75).setDepth(2);
-    this.walls(r,8,110,new Set(this.baseVert?['t','b']:['l','r']),0xa3a39a,true,true);
-    for(const [x,y] of [[r.x+70,cy-17],[r.right-104,cy-17]]){const c=this.add.rectangle(x+17,y+17,34,34,0x7a5c32).setStrokeStyle(2,0x3d2c16).setDepth(6);this.physics.add.existing(c,true);this.solids.push(c);this.wallRects.push(new Phaser.Geom.Rectangle(x,y,34,34));}
+    // tabăra militară: pământ bătătorit, gard de saci de nisip cu două porți, corturi, turn de pază, lăzi și steag
+    const cx=r.centerX,cy=r.centerY+10;
+    this.add.rectangle(r.centerX,r.centerY,r.width,r.height,0x6b6250).setDepth(1.5);
+    if(this.real&&this.textures.exists('real_gravel')){const ga=this.add.graphics().setDepth(1.505);ga.texFill={key:'gravel',tile:220,tint:'rgba(120,100,70,.25)'};ga.feather=6;ga.fillStyle(0xffffff);ga.fillRect(r.x-10,r.y-10,r.width+20,r.height+20);}
+    this.walls(r,12,110,new Set(this.baseVert?['t','b']:['l','r']),0xb59f6b,true,true);
+    const solid=(x,y,w,h)=>{const z=this.add.zone(x,y,w,h);this.physics.add.existing(z,true);this.solids.push(z);this.wallRects.push(new Phaser.Geom.Rectangle(x-w/2,y-h/2,w,h));};
+    const tent=(x,y,rot)=>{const w=rot?70:118,h=rot?118:70,g=this.add.graphics().setDepth(6);g.fillStyle(0x000000,.28);g.fillRect(x-w/2+6,y-h/2+8,w,h);
+      g.fillStyle(0x5d6b3a);g.fillRect(x-w/2,y-h/2,w,h);g.fillStyle(0x4b5730);if(rot)g.fillRect(x,y-h/2,w/2,h);else g.fillRect(x-w/2,y,w,h/2);
+      g.lineStyle(3,0x39432a);g.strokeRect(x-w/2,y-h/2,w,h);if(rot)g.lineBetween(x,y-h/2,x,y+h/2);else g.lineBetween(x-w/2,y,x+w/2,y);solid(x,y,w,h);};
+    const side=this.baseVert;   // porțile sunt pe laturile t/b (side) sau l/r
+    tent(r.x+110,side?r.centerY-70:r.y+100,side);tent(r.right-110,side?r.centerY+70:r.bottom-100,side);
+    {const tx=side?r.right-60:r.centerX+120,ty=side?r.centerY-110:r.y+60,g=this.add.graphics().setDepth(21);   // turn de pază (deasupra soldaților)
+      g.fillStyle(0x000000,.3);g.fillRect(tx-22,ty-18,52,52);g.fillStyle(0x6e5232);g.fillRect(tx-26,ty-26,52,52);g.lineStyle(3,0x3d2c16);g.strokeRect(tx-26,ty-26,52,52);g.lineBetween(tx-26,ty-26,tx+26,ty+26);g.lineBetween(tx+26,ty-26,tx-26,ty+26);
+      g.fillStyle(0x4a3620);for(const [ax,ay] of [[-26,-26],[22,-26],[-26,22],[22,22]])g.fillRect(tx+ax,ty+ay,5,5);solid(tx,ty,30,30);}
+    for(const [x,y] of [[r.x+70,cy+70],[r.right-104,cy-104]]){const ck=this.textures.exists('spr_crate'),c=ck?this.add.image(x+17,y+17,'spr_crate').setScale(K*.9).setDepth(6):this.add.rectangle(x+17,y+17,34,34,0x7a5c32).setStrokeStyle(2,0x3d2c16).setDepth(6);solid(x+17,y+17,34,30);}
+    if(this.textures.exists('flag'))this.add.image(cx+70,cy-20,'flag').setScale(K).setDepth(8);
     const M=this.mission,has=k=>M&&M.objs.some(o=>o.t===k);
     if(!M||has('turrets'))for(const [x,y] of [[r.x+44,r.y+44],[r.right-44,r.y+44],[r.x+44,r.bottom-44],[r.right-44,r.bottom-44]])new Turret(this,x,y,M?'e':null);
     if(!M)this.tank=new Tank(this,cx,cy);
@@ -377,7 +313,7 @@ export class Play extends Phaser.Scene{
   los(x1,y1,x2,y2){const L=this._ln||(this._ln=new Phaser.Geom.Line());L.setTo(x1,y1,x2,y2);const a=Math.min(x1,x2),b=Math.max(x1,x2),c=Math.min(y1,y2),d=Math.max(y1,y2);
     for(const r of this.wallRects){if(r.right<a||r.x>b||r.bottom<c||r.y>d)continue;if(Phaser.Geom.Intersects.LineToRectangle(L,r))return false;}return true;}
   findEnemy(me,range){let best=null,bd=range;for(const s of this.soldiers){if(s===me||!s.alive||s.state!=='ground'||(me.team&&s.team===me.team))continue;const d=Math.hypot(s.x-me.x,s.y-me.y);if(s.hidden&&d>150)continue;if(d<bd&&this.los(me.x,me.y,s.x,s.y)){bd=d;best=s;}}return best;}
-  fire(o,a,w){const b=this.bullets.create(o.x+Math.cos(a)*(o.mz||24)*.8,o.y+Math.sin(a)*(o.mz||24)*.8,'bullet');Object.assign(b,{isBullet:true,owner:o,dmg:w.dmg*(o.dmgMul||1),range:w.range,sx:b.x,sy:b.y});
+  fire(o,a,w){if(this._scopeHitscan)return;const b=this.bullets.create(o.x+Math.cos(a)*(o.mz||24)*.8,o.y+Math.sin(a)*(o.mz||24)*.8,'bullet');Object.assign(b,{isBullet:true,owner:o,dmg:w.dmg*(o.dmgMul||1),range:w.range,sx:b.x,sy:b.y});
     b.setScale(K).setRotation(a).setDepth(9);this.physics.velocityFromRotation(a,w.speed,b.body.velocity);}
   fireRocket(o,a,spec,tx,ty,tank){const off=tank?46:26,x=o.x+Math.cos(a)*off,y=o.y+Math.sin(a)*off,r=this.rockets.create(x,y,spec.tex);
     let md=spec.range;if(tx!=null)md=Math.min(md,Math.max(70,Math.hypot(tx-x,ty-y)));
@@ -423,8 +359,8 @@ export class Play extends Phaser.Scene{
     const alive=this.soldiers.filter(s=>s.alive).length;
     if(v.isPlayer)this.endGame(false,alive+1);else if(alive===1&&this.player.alive)this.endGame(true,1);}
   summary(win,place,quit){const P=this.player,landed=P.landedAt?((this.time.now-P.landedAt)/1000):0;
-    if(this.mission)return{mode:'campaign',level:this.mission.level,win,kills:P.kills,secs:(this.time.now-this.startTime)/1000,quit:!!quit};
-    return{win,place,total:this.total,kills:P.kills,survived:Math.round(landed),secs:(this.time.now-this.startTime)/1000,map:this.stats.map,cache:this.stats.cache,turrets:this.stats.turrets,tank:this.stats.tank,quit:!!quit,size:this.sizeKey,mode:'solo'};}
+    if(this.mission)return{mode:'campaign',level:this.mission.level,win,kills:P.kills,headshots:this.stats.headshots|0,secs:(this.time.now-this.startTime)/1000,quit:!!quit};
+    return{win,place,total:this.total,kills:P.kills,headshots:this.stats.headshots|0,survived:Math.round(landed),secs:(this.time.now-this.startTime)/1000,map:this.stats.map,cache:this.stats.cache,turrets:this.stats.turrets,tank:this.stats.tank,quit:!!quit,size:this.sizeKey,mode:'solo'};}
   endGame(win,place){if(this.over)return;this.over=true;const s=this.summary(win,place,false);
     this.time.delayedCall(1300,()=>this.onEnd&&this.onEnd(s));}
   /* ieșire din meci înainte de final: contează ca abandon (penalizare), doar dacă jucătorul a sărit deja */
@@ -456,6 +392,7 @@ export class Play extends Phaser.Scene{
     this.watchPerf(this.game.loop.rawDelta);
     this.fxUpdate(dt);
     this.updateLight(dt,time);
+    this.scopeUpdate(dt);
     for(const c of this.clouds){c.x+=c.vx*dt;c.y+=c.vy*dt;if(c.x>W+700)c.x=-700;if(c.y>W+700)c.y=-700;}
     this.updateZone(dt);this.drawZone();this.drawDig(time);
     const bz=this.baseZoom(),tz=P.state==='heli'?bz*.55:P.state==='air'?bz*(.6+.4*Math.min(1,P.airT/AIR)):P.vehicle?bz*(P.vehicle.kind==='jeep'?.75:.8):bz;
@@ -473,7 +410,9 @@ export class Play extends Phaser.Scene{
     for(let d=34;d<len;d+=26)g.lineBetween(o.x+Math.cos(ang)*d,o.y+Math.sin(ang)*d,o.x+Math.cos(ang)*Math.min(len,d+14),o.y+Math.sin(ang)*Math.min(len,d+14));
     if(tgt){g.lineStyle(3,0xff5a3a,.9);g.strokeCircle(tgt.x,tgt.y,22);g.lineBetween(tgt.x-30,tgt.y,tgt.x-16,tgt.y);g.lineBetween(tgt.x+16,tgt.y,tgt.x+30,tgt.y);g.lineBetween(tgt.x,tgt.y-30,tgt.x,tgt.y-16);g.lineBetween(tgt.x,tgt.y+16,tgt.x,tgt.y+30);}}
   playerInput(dt,time){
-    const P=this.player,k=this.keys,JD=Phaser.Input.Keyboard.JustDown,TC=touch.active;this.aimG.clear();if(!P.alive||this.over&&this.mission){touch.taps.clear();if(P.alive&&P.state==='ground'&&!P.vehicle)P.sprite.body.setVelocity(0,0);return;}
+    const P=this.player,k=this.keys,JD=Phaser.Input.Keyboard.JustDown,TC=touch.active;this.aimG.clear();
+    if(touch.taps.delete('scope'))this.scopeToggle();
+    if(this.scoped){touch.taps.clear();if(P.alive&&P.state==='ground')P.sprite.body.setVelocity(0,0);return;}   // la lunetă: soldatul stă pe locif(!P.alive||this.over&&this.mission){touch.taps.clear();if(P.alive&&P.state==='ground'&&!P.vehicle)P.sprite.body.setVelocity(0,0);return;}
     const tap=a=>touch.taps.delete(a);
     let mx=(k.D.isDown||k.RIGHT.isDown)-(k.A.isDown||k.LEFT.isDown),my=(k.S.isDown||k.DOWN.isDown)-(k.W.isDown||k.UP.isDown);const l=Math.hypot(mx,my)||1;mx/=l;my/=l;
     const tl=Math.hypot(touch.move.x,touch.move.y);if(TC&&tl>.15){mx=touch.move.x;my=touch.move.y;}   // joystick: viteză analogică
@@ -567,4 +506,4 @@ export class Play extends Phaser.Scene{
   }
 }
 
-Object.assign(Play.prototype,MissionMixin,FxMixin,LightMixin);
+Object.assign(Play.prototype,MissionMixin,FxMixin,LightMixin,MapGenMixin,ScopeMixin);

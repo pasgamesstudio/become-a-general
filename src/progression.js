@@ -52,6 +52,7 @@ export function computeXP(s, idx) {
     lines.push({ k: 'xp.part', xp: 20 });
     if (surv) lines.push({ k: 'xp.surv', v: { s: fmtTime(s.survived) }, xp: surv });
     if (s.kills) lines.push({ k: 'xp.kills', v: { n: s.kills }, xp: s.kills * 50 });
+    const hs = Math.min(s.headshots | 0, s.kills | 0, 40); if (hs) lines.push({ k: 'xp.heads', v: { n: hs }, xp: hs * 25 });
     if (s.realKills) lines.push({ k: 'xp.realKills', v: { n: s.realKills }, xp: s.realKills * 100 });
     if (s.win) lines.push({ k: 'xp.win', xp: 300 });
     else if (s.place <= 3) lines.push({ k: 'xp.top3', xp: 100 });

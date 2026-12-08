@@ -161,7 +161,7 @@ export async function loadCampaign() {
 
 /* s = rezumatul misiunii (mode: 'campaign', level, win, kills, secs) */
 export async function submitMission(s) {
-  const before = profile.xp, mBefore = camp.money, calc = campXP(s.win, s.level, s.kills), money = s.win ? reward(s.level) : 0;
+  const before = profile.xp, mBefore = camp.money, calc = campXP(s.win, s.level, s.kills, s.headshots), money = s.win ? reward(s.level) : 0;
   if (mode === 'local') {
     if (s.win && s.level === camp.level) { camp.level++; camp.money += money; }
     saveCampLocal(camp);
@@ -171,7 +171,7 @@ export async function submitMission(s) {
     saveLocal(profile); emit();
     return { before, after, calc, money: camp.money - mBefore, camp, mode };
   }
-  const { data, error } = await sb.rpc('complete_mission', { p: { level: s.level, win: s.win, kills: s.kills, secs: Math.round(s.secs) } });
+  const { data, error } = await sb.rpc('complete_mission', { p: { level: s.level, win: s.win, kills: s.kills, headshots: s.headshots | 0, secs: Math.round(s.secs) } });
   if (error) { console.warn('complete_mission', error); return { before, after: before, calc, money: 0, camp, mode, error: true, code: /too_fast/.test(error.message) ? 'fast' : /wrong_level/.test(error.message) ? 'level' : 'bad' }; }
   profile = fromRow(data.player); camp = fromCamp(data.campaign); emit();
   return { before: data.xp_before, after: data.xp_after, calc: { ...calc, gain: data.gain }, money: data.money, camp, mode };

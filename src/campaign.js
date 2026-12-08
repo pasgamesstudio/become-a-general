@@ -5,14 +5,16 @@ import { mulberry32 } from './game/config.js';
 
 /* ---------- recompense ---------- */
 export const reward = level => 200 + 150 * level;
-export function campXP(win, level, kills) {
-  const k = Math.min(Math.max(kills | 0, 0), 40);
+export function campXP(win, level, kills, heads) {
+  const k = Math.min(Math.max(kills | 0, 0), 40), h = Math.min(Math.max(heads | 0, 0), k);
   if (win) {
     const lines = [{ k: 'xp.mission', v: { n: level }, xp: 150 + 25 * level }, { k: 'xp.kills', v: { n: k }, xp: 25 * k }];
-    return { lines, gain: Math.min(1000, 150 + 25 * level + 25 * k) };
+    if (h) lines.push({ k: 'xp.heads', v: { n: h }, xp: 20 * h });
+    return { lines, gain: Math.min(1000, 150 + 25 * level + 25 * k + 20 * h) };
   }
   const lines = [{ k: 'xp.attempt', v: {}, xp: 20 }, { k: 'xp.kills', v: { n: k }, xp: 15 * k }];
-  return { lines, gain: Math.min(300, 20 + 15 * k) };
+  if (h) lines.push({ k: 'xp.heads', v: { n: h }, xp: 10 * h });
+  return { lines, gain: Math.min(300, 20 + 15 * k + 10 * h) };
 }
 
 /* ---------- magazinul ----------
