@@ -100,8 +100,7 @@ const CREDITS = {
 <li><b>Vite</b> build tool, © VoidZero Inc. and Vite contributors, MIT License</li>
 <li><b>Black Ops One</b> font, © Sorkin Type (James Grieshaber), SIL Open Font License 1.1</li>
 <li><b>Barlow Condensed</b> font, © The Barlow Project Authors, SIL Open Font License 1.1</li>
-<li>Soldier, rock, crate, tree, box, rug, bed and house decor artwork: PASGames Studios (made with AI image tools)</li>
-<li>Ground textures (Grass 004, Ground 037, Ground 048, Ground 080, Snow 006) from <b>ambientCG.com</b>, Creative Commons CC0 1.0</li>
+<li>Soldiers, terrain, water, bridge, walls, floors, trees, rocks, crates and house decor artwork: PASGames Studios (made with AI image tools)</li>
 </ul>
 <p>The MIT License allows use, copying, modification and distribution of the software, provided the copyright notice and license are kept.</p>`,
   ro: () => `
@@ -114,8 +113,7 @@ const CREDITS = {
 <li><b>Vite</b>, unealtă de build, © VoidZero Inc. și contribuitorii Vite, licență MIT</li>
 <li>Fontul <b>Black Ops One</b>, © Sorkin Type (James Grieshaber), SIL Open Font License 1.1</li>
 <li>Fontul <b>Barlow Condensed</b>, © The Barlow Project Authors, SIL Open Font License 1.1</li>
-<li>Desenele pentru soldați, pietre, lăzi, copaci, cutii, covoare, paturi și decor: PASGames Studios (realizate cu instrumente AI de imagine)</li>
-<li>Texturile de teren (Grass 004, Ground 037, Ground 048, Ground 080, Snow 006) de pe <b>ambientCG.com</b>, Creative Commons CC0 1.0</li>
+<li>Desenele pentru soldați, teren, apă, pod, ziduri, pardoseli, copaci, pietre, lăzi și decor: PASGames Studios (realizate cu instrumente AI de imagine)</li>
 </ul>
 <p>Licența MIT permite folosirea, copierea, modificarea și distribuirea programului, cu păstrarea notei de copyright și a licenței.</p>`
 };

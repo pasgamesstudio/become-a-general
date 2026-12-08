@@ -58,14 +58,14 @@ export const FxMixin = {
   fxCasing(o, a) {
     const v = this.cam.worldView; if (!v.contains(o.x, o.y)) return;
     const side = a + Math.PI / 2 + (Math.random() - .5) * .6, d = 18 + Math.random() * 16;
-    const c = this.add.image(o.x + Math.cos(a) * 8, o.y + Math.sin(a) * 8, 'casing').setScale(K).setDepth(2.7).setRotation(Math.random() * 6.3);
+    const c = this.add.image(o.x + Math.cos(a) * 8, o.y + Math.sin(a) * 8, 'casing').setScale(K*.6).setDepth(2.7).setRotation(Math.random() * 6.3);
     this.tweens.add({ targets: c, x: c.x + Math.cos(side) * d, y: c.y + Math.sin(side) * d, rotation: c.rotation + 6 + Math.random() * 6, duration: 260, ease: 'Quad.easeOut' });
     this.tweens.add({ targets: c, alpha: 0, delay: 4000, duration: 1500, onComplete: () => c.destroy() });
     this.fxCasings.push(c); if (this.fxCasings.length > MAX_CASINGS) { const old = this.fxCasings.shift(); if (old.active) old.destroy(); }
   },
 
   fxPrint(x, y, rot, key) {
-    const p = this.add.image(x, y, key).setScale(K).setRotation(rot + Math.PI / 2).setDepth(1.97).setAlpha(key === 'track' ? .55 : .45);
+    const p = this.add.image(x, y, key).setScale(key === 'print' ? K * .5 : K).setRotation(rot + Math.PI / 2).setDepth(1.97).setAlpha(key === 'track' ? .55 : .45);
     this.tweens.add({ targets: p, alpha: 0, delay: key === 'track' ? 9000 : 6000, duration: 3000, onComplete: () => p.destroy() });
     this.fxPrints.push(p); if (this.fxPrints.length > MAX_PRINTS) { const old = this.fxPrints.shift(); if (old.active) old.destroy(); }
   },
@@ -85,7 +85,7 @@ export const FxMixin = {
     const px = Math.cos(ang + Math.PI / 2), py = Math.sin(ang + Math.PI / 2);
     if (soft && !road) {
       if (vehicle) { const w = vehicle.kind === 'tank' ? 18 : 12; this.fxPrint(x + px * w, y + py * w, ang, 'track'); this.fxPrint(x - px * w, y - py * w, ang, 'track'); }
-      else this.fxPrint(x + px * 5 * f.flip, y + py * 5 * f.flip, ang, 'print');
+      else this.fxPrint(x + px * 2.5 * f.flip, y + py * 2.5 * f.flip, ang, 'print');
     }
     if (road || this.biome === 'desert' || (vehicle && tr === 'rough')) this.fxDustE.explode(vehicle ? 3 : 1, x - Math.cos(ang) * (vehicle ? 22 : 8), y - Math.sin(ang) * (vehicle ? 22 : 8));
   },

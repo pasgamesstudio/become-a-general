@@ -12,18 +12,16 @@ import { touch } from '../ui/touch.js';
 
 /* ---------- scena jocului ---------- */
 /* texturi fotografice pentru teren (ambientCG, CC0) — în public/tex/ ; dacă lipsesc, terenul rămâne desenat din cod */
-const REAL={grass:'tex/grass.jpg',forest:'tex/forest.jpg',snow:'tex/snow.jpg',sand:'tex/sand.jpg',dirt:'tex/dirt.jpg'};
-const REAL_SET={summer:{ground:'grass',rough:{key:'sand'},road:{key:'dirt'}},autumn:{ground:'forest',rough:{key:'sand'},road:{key:'dirt'}},
-  winter:{ground:'snow',rough:{key:'snow',tint:'rgba(110,135,165,.28)'},road:{key:'dirt',tint:'rgba(235,240,245,.35)'}},
-  desert:{ground:'sand',rough:{key:'sand',tint:'rgba(150,95,35,.26)'},road:{key:'dirt',tint:'rgba(210,170,110,.25)'}}};
+const REAL={grass:'tex/grass.jpg',forest:'tex/forest.jpg',snow:'tex/snow.jpg',sand:'tex/sand.jpg',dirt:'tex/dirt.jpg',gravel:'tex/gravel.jpg',asphalt:'tex/asphalt.jpg',water:'tex/water.jpg'};
+const REAL_SET={summer:{ground:'grass',rough:{key:'gravel'},road:{key:'dirt'}},autumn:{ground:'forest',rough:{key:'gravel'},road:{key:'dirt'}},winter:{ground:'snow',rough:{key:'gravel',tint:'rgba(235,242,250,.5)'},road:{key:'dirt',tint:'rgba(235,240,245,.35)'}},desert:{ground:'sand',rough:{key:'gravel',tint:'rgba(200,150,80,.3)'},road:{key:'dirt',tint:'rgba(210,170,110,.25)'}}};
 const TILE=256;   // câți pixeli de hartă acoperă o textură de 512 px
 export class Play extends Phaser.Scene{
   preload(){for(const [k,f] of Object.entries(REAL))if(!this.textures.exists('real_'+k))this.load.image('real_'+k,f);
     // desene pentru soldați, pietre și lăzi (public/sprites); dacă lipsesc, rămân cele desenate din cod
-    const SP=['f_table','f_shelf','f_barrel','f_barrels','f_crate','f_sacks','f_fire','f_logs','f_rtable','f_ammo','dead','rock','crate','crateOpen','box','boxOpen','boxDrop','floor_planks','floor_stone','floor_tiles'];for(const k of ['player','bot','enemy','officer']){SP.push(k,'dead_'+k);for(let i=1;i<8;i++)SP.push(k+'_w'+i);}
+    const SP=['bridge','f_table','f_shelf','f_barrel','f_barrels','f_sacks','f_fire','f_logs','f_rtable','f_ammo','dead','rock','crate','crateOpen','floor_planks','floor_stone','floor_tiles'];for(const k of ['player','bot','enemy','officer']){SP.push(k,'dead_'+k);for(let i=1;i<8;i++)SP.push(k+'_w'+i);for(let i=0;i<8;i++)SP.push(k+'_s'+i);}
     for(const m of ['plaster','stone','brick','wood'])for(const d of ['h','v'])SP.push('wall_'+m+'_'+d,'post_'+m+'_'+d);
     for(const [p,n] of [['tree_s',6],['tree_a',8],['tree_w',6],['rug',12],['bed',14]])for(let i=0;i<n;i++)SP.push(p+i);
-    for(const k of ['plant0','plant1','plant2','plant3','books','lantern','lamp','globe','chest2'])SP.push('prop_'+k);
+    for(const k of ['plant0','plant1','plant2','plant3','books','lantern','lamp','globe'])SP.push('prop_'+k);
     for(const k of SP)if(!this.textures.exists('spr_'+k))this.load.image('spr_'+k,'sprites/'+k+(k.startsWith('floor_')?'.jpg':'.png'));}
   constructor(){super('play');}
   init(d){this.mission=d.mission?{...d.mission,objs:d.mission.objs.map(o=>({...o}))}:null;this.bonus=d.bonus||null;if(this.mission){d={...d,size:this.mission.size,seed:this.mission.seed,biome:this.mission.biome};}
@@ -47,7 +45,7 @@ export class Play extends Phaser.Scene{
     if(this.mission){this.start=this.edgeSpot();this.setupMission();}
     else{const cs=Phaser.Utils.Array.Shuffle(CALLSIGNS.slice());for(let i=0;i<this.cfg.bots;i++)new Soldier(this,false,cs[i%cs.length]+(i>=cs.length?' '+(i+1):''));}
     this.bakeGround();
-    this.pRing=this.add.circle(0,0,23).setStrokeStyle(2.5,0xff8a2a,.75).setDepth(9.8).setVisible(false);   // cercul portocaliu: ca să te găsești ușor pe hartă
+    this.pRing=this.add.circle(0,0,14).setStrokeStyle(2.5,0xff8a2a,.75).setDepth(9.8).setVisible(false);   // cercul portocaliu: ca să te găsești ușor pe hartă
     this.total=this.soldiers.length;
     const R=(a,b)=>a.isRocket?a:b,B=(a,b)=>a.isBullet?a:b;
     for(const V of this.vehicles)this.wireVehicle(V);
@@ -106,7 +104,7 @@ export class Play extends Phaser.Scene{
           // forma desenată devine mască; peste ea se pune textura fotografică (și o nuanță, dacă e cazul)
           const m=this._maskCv||(this._maskCv=document.createElement('canvas'));m.width=S;m.height=S;const mc=m.getContext('2d');
           o.renderCanvas(this.game.renderer,o,cam,null,mc,false);mc.globalCompositeOperation='source-in';
-          const img=this.textures.get('real_'+o.texFill.key).getSourceImage(),pat=mc.createPattern(img,'repeat');pat.setTransform(new DOMMatrix().scale(res*TILE/img.width));
+          const img=this.textures.get('real_'+o.texFill.key).getSourceImage(),pat=mc.createPattern(img,'repeat');pat.setTransform(new DOMMatrix().scale(res*(o.texFill.tile||TILE)/img.width));
           mc.fillStyle=pat;mc.fillRect(0,0,S,S);if(o.texFill.tint){mc.globalCompositeOperation='source-atop';mc.fillStyle=o.texFill.tint;mc.fillRect(0,0,S,S);}
           mc.globalCompositeOperation='source-over';ctx.drawImage(m,0,0);m.width=1;m.height=1;}
         else o.renderCanvas(this.game.renderer,o,cam,null,ctx,false);
@@ -243,9 +241,10 @@ export class Play extends Phaser.Scene{
     g.fillStyle(B.bank[1]);for(const c of circ)g.fillCircle(c.x,c.y,c.r+6);
     g.fillStyle(B.water[0]);for(const c of circ)g.fillCircle(c.x,c.y,c.r);
     g.fillStyle(B.water[1],.85);for(const c of circ)g.fillCircle(c.x,c.y,c.r*.62);
+    const wtex=this.real&&!this.ice&&this.textures.exists('real_water');if(wtex){const gw=this.add.graphics().setDepth(1.02);gw.texFill={key:'water',tile:520};gw.fillStyle(0xffffff);for(const c of circ)gw.fillCircle(c.x,c.y,c.r);}
     const w2=this.add.graphics().setDepth(1);w2.noBake=true;   // valurile apei clipesc: rămân desenate separat
     if(this.ice){w2.lineStyle(1.5,0xffffff,.8);circ.forEach((c,i)=>{if(i%2)return;let x=c.x+(rnd()-.5)*c.r,y=c.y+(rnd()-.5)*c.r;w2.beginPath();w2.moveTo(x,y);for(let k=0;k<3;k++){x+=(rnd()-.5)*30;y+=(rnd()-.5)*30;w2.lineTo(x,y);}w2.strokePath();});}
-    else{w2.lineStyle(2,0xbfe6f5,.55);circ.forEach((c,i)=>{if(i%2)return;const a=rnd()*TAU,d=rnd()*c.r*.6;w2.beginPath();w2.arc(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,9+rnd()*8,Math.PI*1.1,Math.PI*1.9);w2.strokePath();});
+    else if(!wtex){w2.lineStyle(2,0xbfe6f5,.55);circ.forEach((c,i)=>{if(i%2)return;const a=rnd()*TAU,d=rnd()*c.r*.6;w2.beginPath();w2.arc(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,9+rnd()*8,Math.PI*1.1,Math.PI*1.9);w2.strokePath();});
       this.tweens.add({targets:w2,alpha:.25,duration:1800,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});}
     const gr=this.add.graphics().setDepth(1.1),[re,rc]=B.road;
     gr.fillStyle(re);for(const S of this.roads)for(const s of S)gr.fillCircle(s.x,s.y,25);for(const v of this.villages)gr.fillCircle(v.x,v.y,66);
@@ -254,6 +253,7 @@ export class Play extends Phaser.Scene{
     gr.fillStyle(re,.5);for(const S of this.roads)for(let i=1;i<S.length-1;i++){const dx=S[i+1].x-S[i-1].x,dy=S[i+1].y-S[i-1].y,l=Math.hypot(dx,dy)||1,px=-dy/l*9,py=dx/l*9;gr.fillCircle(S[i].x+px,S[i].y+py,2.4);gr.fillCircle(S[i].x-px,S[i].y-py,2.4);}
     for(const v of this.villages){gr.fillStyle(0x6a5a40);gr.fillCircle(v.x,v.y,13);gr.fillStyle(0x2b4a5c);gr.fillCircle(v.x,v.y,9);}
     for(const q of this.bridges){const cs=Math.cos(q.a),sn=Math.sin(q.a);
+      if(this.textures.exists('spr_bridge')){const im=this.add.image(q.x,q.y,'spr_bridge').setRotation(q.a).setDepth(2.2),k=150/im.height;im.setScale(Math.max(k,(q.len+40)/im.width),k);this.add.image(q.x+8,q.y+10,'spr_bridge').setRotation(q.a).setScale(im.scaleX,im.scaleY).setTint(0).setAlpha(.3).setDepth(2.15);continue;}
       this.add.rectangle(q.x+6,q.y+8,q.len,52,0x000000,.3).setRotation(q.a).setDepth(2);
       this.add.rectangle(q.x,q.y,q.len,52,0x8a6a40).setRotation(q.a).setStrokeStyle(3,0x3d2c16).setDepth(2);
       const pg=this.add.graphics().setDepth(2);pg.lineStyle(2,0x5c4326,.9);
@@ -277,29 +277,41 @@ export class Play extends Phaser.Scene{
     const g=this.add.graphics().setDepth(fart?2.05:1.5);
     // scânduri de lungimi diferite, cu nuanțe
     if(!fart)for(let y=r.y,row=0;y<r.bottom;y+=14,row++){let x=r.x-(row%3)*30;while(x<r.right){const L=60+rnd()*70,x0=Math.max(x,r.x),x1=Math.min(x+L,r.right);g.fillStyle(rnd()<.5?0x000000:0xffffff,.05+rnd()*.05);g.fillRect(x0,y,x1-x0,Math.min(14,r.bottom-y));g.lineStyle(1,0x3d2c18,.35);g.lineBetween(x1,y,x1,Math.min(y+14,r.bottom));x+=L;}g.lineStyle(1,0x3d2c18,.4);g.lineBetween(r.x,y,r.right,y);}
-    // covor, masă cu scaune, pat (doar decor)
-    const art=this.textures.exists('spr_rug0');
+    // mobilier (doar decor): pat într-un colț, bibliotecă/șemineu lângă peretele de sus, masă cu covor dedesubt, lucruri prin colțuri — fără să se suprapună
+    const art=this.textures.exists('spr_rug0')&&this.textures.exists('spr_f_table');
+    if(art){const placed=[],ok=(x,y,w,h)=>x-w/2>=r.x+12&&x+w/2<=r.right-12&&y-h/2>=r.y+12&&y+h/2<=r.bottom-12&&!placed.some(q=>Math.abs(q.x-x)<(q.w+w)/2+8&&Math.abs(q.y-y)<(q.h+h)/2+8);
+      const put=(key,sc,rot,pick)=>{if(!this.textures.exists(key))return null;const im=this.add.image(0,0,key).setScale(sc).setRotation(rot).setDepth(1.97),sw=rot?im.displayHeight:im.displayWidth,sh=rot?im.displayWidth:im.displayHeight;
+        for(let t=0;t<30;t++){const [x,y]=pick(sw,sh);if(ok(x,y,sw,sh)){im.setPosition(x,y);placed.push({x,y,w:sw,h:sh});return im;}}im.destroy();return null;};
+      if(r.width>220)put('spr_bed'+(rnd()*14|0),K*1.4,-Math.PI/2,(w,h)=>[rnd()<.5?r.x+14+w/2:r.right-14-w/2,r.bottom-14-h/2]);
+      put('spr_f_'+(rnd()<.5?'shelf':'fire'),.65,0,(w,h)=>[r.x+14+w/2+rnd()*(r.width-28-w),r.y+12+h/2]);
+      const tb=put('spr_f_'+(rnd()<.6?'table':'rtable'),.65,0,(w,h)=>[r.x+40+w/2+rnd()*(r.width-80-w),r.y+40+h/2+rnd()*(r.height-80-h)]);
+      if(tb){const ri=rnd()*12|0;this.add.image(tb.x,tb.y,'spr_rug'+ri).setScale(K*(ri===4||ri===5?1.05:1.2)).setDepth(1.96);}
+      for(let i=0,k=1+rnd()*2|0;i<k;i++)put('spr_f_'+['barrel','barrels','sacks','logs'][rnd()*4|0],.65,0,(w,h)=>[rnd()<.5?r.x+14+w/2:r.right-14-w/2,rnd()<.5?r.y+14+h/2:r.bottom-14-h/2]);
+      for(let i=0,k=1+rnd()*2|0;i<k;i++)put('spr_prop_'+['plant0','plant1','plant2','plant3','books','lamp','globe'][rnd()*7|0],K*1.1,0,(w,h)=>[r.x+14+w/2+rnd()*(r.width-28-w),rnd()<.5?r.y+14+h/2:r.bottom-14-h/2]);}
+    else{
     const rx=r.x+50+rnd()*(r.width-220),ry=r.y+50+rnd()*(r.height-180),rc=[0x7a2e24,0x2e4a6a,0x5a6a2e][rnd()*3|0];
-    if(art){const ri=rnd()*12|0;this.add.image(rx+50,ry+34,'spr_rug'+ri).setScale(K*(ri===4||ri===5?1.05:1.2)).setRotation(rnd()<.5?0:Math.PI/2*(ri===4||ri===5?1:0)).setDepth(1.96);}
+    if(false){const ri=rnd()*12|0;this.add.image(rx+50,ry+34,'spr_rug'+ri).setScale(K*(ri===4||ri===5?1.05:1.2)).setRotation(rnd()<.5?0:Math.PI/2*(ri===4||ri===5?1:0)).setDepth(1.96);}
     else{g.fillStyle(rc,.85);g.fillRect(rx,ry,90,60);g.lineStyle(3,0xd8c38f,.5);g.strokeRect(rx+6,ry+6,78,48);}
     const tx=r.right-70-rnd()*40,ty=r.y+40+rnd()*(r.height-90),fur=this.textures.exists('spr_f_table');
-    if(fur){const F=(k,x,y,sc=.65)=>this.add.image(x,y,'spr_f_'+k).setScale(sc).setDepth(1.97);
+    if(false){const F=(k,x,y,sc=.65)=>this.add.image(x,y,'spr_f_'+k).setScale(sc).setDepth(1.97);
       F(rnd()<.6?'table':'rtable',r.right-90-rnd()*30,r.y+r.height*(.3+rnd()*.4));
       const top=rnd()<.5?'shelf':'fire',img=F(top,0,0);img.setPosition(r.x+r.width*(.3+rnd()*.4),r.y+12+img.displayHeight/2);
       for(let i=0,k=1+rnd()*2|0;i<k;i++){const it=['barrel','barrels','crate','sacks','logs','ammo'][rnd()*6|0],o=F(it,0,0);o.setPosition(rnd()<.5?r.x+14+o.displayWidth/2:r.right-14-o.displayWidth/2,rnd()<.5?r.y+14+o.displayHeight/2+(i?0:50):r.bottom-14-o.displayHeight/2);}}
     else{g.fillStyle(0x000000,.25);g.fillRect(tx+4,ty+5,40,28);g.fillStyle(0x5c3b1e);g.fillRect(tx,ty,40,28);g.fillStyle(0x7a5230);g.fillRect(tx+2,ty+2,36,6);
     g.fillStyle(0x4a3018);g.fillRect(tx-12,ty+8,9,12);g.fillRect(tx+43,ty+8,9,12);}
     if(r.width>220){const bx=r.x+24,by=r.bottom-60;
-      if(art){const bi=rnd()*14|0,bd=this.add.image(0,0,'spr_bed'+bi).setScale(K*1.4).setRotation(-Math.PI/2).setDepth(1.97);bd.setPosition(r.x+24+bd.displayHeight/2,r.bottom-24-bd.displayWidth/2);}
+      if(false){const bi=rnd()*14|0,bd=this.add.image(0,0,'spr_bed'+bi).setScale(K*1.4).setRotation(-Math.PI/2).setDepth(1.97);bd.setPosition(r.x+24+bd.displayHeight/2,r.bottom-24-bd.displayWidth/2);}
       else{g.fillStyle(0x000000,.25);g.fillRect(bx+4,by+5,56,34);g.fillStyle(0x6a4a2a);g.fillRect(bx,by,56,34);g.fillStyle(0xd9d2bf);g.fillRect(bx+3,by+3,50,28);g.fillStyle(0xeeeae0);g.fillRect(bx+40,by+6,11,22);g.fillStyle(0x6a7a8a);g.fillRect(bx+3,by+3,30,28);}}
-    if(art){const P=['plant0','plant1','plant2','plant3','books','lamp','globe','chest2'];for(let i=0,k=1+rnd()*2|0;i<k;i++){const cx=rnd()<.5?r.x+36:r.right-36,cy=rnd()<.5?r.y+36:r.bottom-36;this.add.image(cx,cy,'spr_prop_'+P[rnd()*P.length|0]).setScale(K*1.1).setDepth(1.97);}}
+    if(false){const P=['plant0','plant1','plant2','plant3','books','lamp','globe','chest2'];for(let i=0,k=1+rnd()*2|0;i<k;i++){const cx=rnd()<.5?r.x+36:r.right-36,cy=rnd()<.5?r.y+36:r.bottom-36;this.add.image(cx,cy,'spr_prop_'+P[rnd()*P.length|0]).setScale(K*1.1).setDepth(1.97);}}
+    }
     const sides=['t','b','l','r'];this.walls(r,20,64,new Set([sides[R()*4|0],sides[R()*4|0]]),this.biome==='desert'?0x7a5c3a:0x433f37,false,false,{summer:'wood',autumn:'brick',winter:'stone',desert:'plaster'}[this.biome]);
     for(let i=0,k=1+R()*3|0;i<k;i++)this.addBag(r.x+34+R()*(r.width-68),r.y+34+R()*(r.height-68),genLoot(R));
   }
   makeBase(r){
     // bază militară neutră: a nimănui, cu gard, două porți, lăzi, o geantă cu Javelin și tancul
     this.add.rectangle(r.centerX,r.centerY,r.width,r.height,0x5f5e57).setDepth(1.5);
-    const g=this.add.graphics().setDepth(1.5);g.lineStyle(1,0x52514b,.8);for(let x=r.x+40;x<r.right;x+=40)g.lineBetween(x,r.y,x,r.bottom);for(let y=r.y+40;y<r.bottom;y+=40)g.lineBetween(r.x,y,r.right,y);
+    if(this.real&&this.textures.exists('real_asphalt')){const ga=this.add.graphics().setDepth(1.505);ga.texFill={key:'asphalt',tile:300};ga.fillStyle(0xffffff);ga.fillRect(r.x,r.y,r.width,r.height);}
+    const g=this.add.graphics().setDepth(1.51);g.lineStyle(1,0x52514b,.4);for(let x=r.x+40;x<r.right;x+=40)g.lineBetween(x,r.y,x,r.bottom);for(let y=r.y+40;y<r.bottom;y+=40)g.lineBetween(r.x,y,r.right,y);
     g.lineStyle(5,0xd8b03a,.75);g.strokeRect(r.x+18,r.y+18,r.width-36,r.height-36);
     g.fillStyle(0xd8b03a,.85);const cx=r.centerX,cy=r.centerY+10;g.strokeCircle(cx,cy,62);
     this.add.text(cx,r.y+44,t(this.mission?'base.enemy':'base.label'),{fontFamily:'Black Ops One, sans-serif',fontSize:'28px',color:'#e6d39a',resolution:DPR*1.5}).setOrigin(.5).setAlpha(.75).setDepth(2);
@@ -317,10 +329,10 @@ export class Play extends Phaser.Scene{
       for(const e of [0,1]){const px=hz?x+pw/2+e*(w-pw):x+w/2,py=hz?y+h/2:y+pw/2+e*(h-pw);this.add.image(px,py,'spr_post_'+mat+'_'+d).setScale(k).setDepth(6.1);}}
     else this.add.rectangle(x+w/2,y+h/2,Math.max(1,w-5),Math.max(1,h-5)).setStrokeStyle(1,0xffffff,.13).setDepth(6.1);this.physics.add.existing(o,true);if(fence){this.fences.push(o);return;}this.solids.push(o);this.wallRects.push(new Phaser.Geom.Rectangle(x,y,w,h));}
   /* kind: true = geanta lăsată de un soldat mort, 'crate' = ladă militară cu lansator de rachete, altfel geantă obișnuită */
-  addBag(x,y,items,drop){const crate=drop==='crate';this.bags.push({x,y,items,empty:false,opened:false,crate,spr:this.add.image(x,y,crate?(this.textures.exists('spr_crate')?'spr_crate':'crate'):drop?(this.boxKey('boxDrop')||'dropBag'):(this.boxKey('box')||'bag')).setScale(!crate&&this.boxKey('box')?K*(drop?1.1:1.05):K).setRotation(!crate&&this.boxKey('box')?(Math.random()-.5)*.6:0).setDepth(4)});}
+  addBag(x,y,items,drop){const crate=drop==='crate';this.bags.push({x,y,items,empty:false,opened:false,crate,spr:this.add.image(x,y,crate?(this.textures.exists('spr_crate')?'spr_crate':'crate'):drop?(this.boxKey('f_ammo')||'dropBag'):(this.boxKey('crate')||'bag')).setScale(crate?K:drop&&this.boxKey('f_ammo')?.42:this.boxKey('crate')?K*.8:K).setRotation(!crate?(Math.random()-.5)*.6:0).setDepth(4)});}
   nearestBag(x,y,max,bot){let best=null,bd=max;for(const b of this.bags){if(b.empty||(bot&&bot.ai.seen.has(b)))continue;const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b;}}return best;}
   openBag(s,b){const res=s.take(b.items);b.items=res.left;if(!s.isPlayer)s.ai.seen.add(b);
-    b.opened=true;const bo=this.boxKey('boxOpen');if(b.items.length)b.spr.setTexture(b.crate?this.crateOpenKey():bo||'bagOpen');else{b.spr.setTexture(b.crate?this.crateOpenKey():bo||'bagEmpty').setAlpha(.55);b.empty=true;}
+    b.opened=true;const bo=b.spr.texture.key==='spr_f_ammo'?null:this.boxKey('crateOpen');if(b.items.length){if(bo)b.spr.setTexture(bo);else b.spr.setTint(0xb8b8b0);}else{if(bo)b.spr.setTexture(bo);b.spr.setAlpha(.5);b.empty=true;}
     if(s.isPlayer){res.labels.forEach((l,i)=>this.float(s.x,s.y-26-i*18,l,'#ffe08a'));if(!res.labels.length)this.float(s.x,s.y-26,t('float.nothing'),'#ddd');}}
   randomInZone(x,y){const z=this.zone,W=this.W;
     for(let i=0;i<8;i++){const a=Math.random()*6.283,d=200+Math.random()*500,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(px>60&&py>60&&px<W-60&&py<W-60&&!this.nearBase(px,py)&&Math.hypot(px-z.cx,py-z.cy)<z.r*.85)return{x:px,y:py};}
@@ -332,7 +344,7 @@ export class Play extends Phaser.Scene{
   los(x1,y1,x2,y2){const L=this._ln||(this._ln=new Phaser.Geom.Line());L.setTo(x1,y1,x2,y2);const a=Math.min(x1,x2),b=Math.max(x1,x2),c=Math.min(y1,y2),d=Math.max(y1,y2);
     for(const r of this.wallRects){if(r.right<a||r.x>b||r.bottom<c||r.y>d)continue;if(Phaser.Geom.Intersects.LineToRectangle(L,r))return false;}return true;}
   findEnemy(me,range){let best=null,bd=range;for(const s of this.soldiers){if(s===me||!s.alive||s.state!=='ground'||(me.team&&s.team===me.team))continue;const d=Math.hypot(s.x-me.x,s.y-me.y);if(s.hidden&&d>150)continue;if(d<bd&&this.los(me.x,me.y,s.x,s.y)){bd=d;best=s;}}return best;}
-  fire(o,a,w){const b=this.bullets.create(o.x+Math.cos(a)*24,o.y+Math.sin(a)*24,'bullet');Object.assign(b,{isBullet:true,owner:o,dmg:w.dmg*(o.dmgMul||1),range:w.range,sx:b.x,sy:b.y});
+  fire(o,a,w){const b=this.bullets.create(o.x+Math.cos(a)*(o.mz||24)*.8,o.y+Math.sin(a)*(o.mz||24)*.8,'bullet');Object.assign(b,{isBullet:true,owner:o,dmg:w.dmg*(o.dmgMul||1),range:w.range,sx:b.x,sy:b.y});
     b.setScale(K).setRotation(a).setDepth(9);this.physics.velocityFromRotation(a,w.speed,b.body.velocity);}
   fireRocket(o,a,spec,tx,ty,tank){const off=tank?46:26,x=o.x+Math.cos(a)*off,y=o.y+Math.sin(a)*off,r=this.rockets.create(x,y,spec.tex);
     let md=spec.range;if(tx!=null)md=Math.min(md,Math.max(70,Math.hypot(tx-x,ty-y)));
@@ -357,8 +369,8 @@ export class Play extends Phaser.Scene{
     this.tweens.add({targets:f1,scale:2.1,alpha:0,duration:380,onComplete:()=>f1.destroy()});this.tweens.add({targets:f2,scale:2.4,alpha:0,duration:220,onComplete:()=>f2.destroy()});
     for(let i=0;i<6;i++){const a=Math.random()*6.283,s=this.add.circle(x,y,10+Math.random()*10,0x3a3a34,.6).setDepth(44);this.tweens.add({targets:s,x:x+Math.cos(a)*sp.r*.8,y:y+Math.sin(a)*sp.r*.8,scale:2.2,alpha:0,duration:900+Math.random()*500,onComplete:()=>s.destroy()});}
     const P=this.player,dp=Math.hypot(P.x-x,P.y-y);bang((big?1.6:1.3)-dp/1400,380,.75);if(dp<650)this.cam.shake(240,.01*(1-dp/650));}
-  muzzle(o,a,w){if(!w.rocket)this.fxCasing(o,a);const mz=o.mz||28,mp=o.mp||0,mx=o.x+Math.cos(a)*mz-Math.sin(a)*mp,my=o.y+Math.sin(a)*mz+Math.cos(a)*mp;this.addFlash(mx,my,w.rocket?220:170,.07);const f=this.add.image(mx,my,'flash').setScale(K).setRotation(a).setDepth(12);this.time.delayedCall(50,()=>f.destroy());
-    const gl=this.add.image(o.x+Math.cos(a)*26,o.y+Math.sin(a)*26,'glow').setScale(K*.45).setTint(0xffb050).setAlpha(.35).setBlendMode(Phaser.BlendModes.ADD).setDepth(12);this.tweens.add({targets:gl,alpha:0,duration:110,onComplete:()=>gl.destroy()});
+  muzzle(o,a,w){if(!w.rocket)this.fxCasing(o,a);const mz=o.mz||28,mp=o.mp||0,mx=o.x+Math.cos(a)*mz-Math.sin(a)*mp,my=o.y+Math.sin(a)*mz+Math.cos(a)*mp;this.addFlash(mx,my,w.rocket?220:170,.07);const f=this.add.image(mx,my,'flash').setScale(K*.6).setRotation(a).setDepth(12);this.time.delayedCall(50,()=>f.destroy());
+    const gl=this.add.image(mx,my,'glow').setScale(K*.3).setTint(0xffb050).setAlpha(.35).setBlendMode(Phaser.BlendModes.ADD).setDepth(12);this.tweens.add({targets:gl,alpha:0,duration:110,onComplete:()=>gl.destroy()});
     const P=this.player,d=Math.hypot(o.x-P.x,o.y-P.y);bang(1-d/1100,w.snd[0],w.snd[1]);}
   spark(x,y){const c=this.add.circle(x,y,3,0xffe27a).setDepth(12);this.tweens.add({targets:c,scale:2.5,alpha:0,duration:180,onComplete:()=>c.destroy()});}
   float(x,y,txt,color){const t=this.add.text(x,y,txt,{fontFamily:'Barlow Condensed, sans-serif',fontSize:'17px',fontStyle:'bold',color,stroke:'#000',strokeThickness:4,resolution:DPR*1.5}).setOrigin(.5).setDepth(60);

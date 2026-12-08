@@ -49,10 +49,10 @@ export class Soldier{
   constructor(sc,isPlayer,name,o={}){
     Object.assign(this,{sc,isPlayer,name,team:o.team||null,maxHp:100,dmgMul:1,hp:100,armor:0,alive:true,state:'heli',kills:0,medkits:0,grenades:0,cur:0,lastShot:0,reloading:false,reloadUntil:0,vx:0,vy:0,airT:0,landedAt:0,lastHit:-9999,lastAttacker:null,hidden:false,still:0,vehicle:null,dig:null});
     this.weapons=[mkWeapon('pistol'),null,null];
-    let tk=o.tex||(isPlayer?'player':'bot');if(!sc.textures.exists('spr_'+tk)&&!sc.textures.exists(tk))tk='bot';this.art=sc.textures.exists('spr_'+tk);this.tk=tk;this.walk=this.art&&sc.textures.exists('spr_'+tk+'_w7');   // desen nou (imagine) dacă s-a încărcat, altfel cel din cod
+    let tk=o.tex||(isPlayer?'player':'bot');if(!sc.textures.exists('spr_'+tk)&&!sc.textures.exists(tk))tk='bot';this.art=sc.textures.exists('spr_'+tk);this.tk=tk;this.walk=this.art&&sc.textures.exists('spr_'+tk+'_w7');this.wade=this.art&&sc.textures.exists('spr_'+tk+'_s7');   // desen nou (imagine) dacă s-a încărcat, altfel cel din cod
     this.sprite=sc.physics.add.image(0,0,this.art?'spr_'+tk:tk).setDepth(isPlayer?11:10);
-    this.sprite.soldier=this;{const fw=this.sprite.frame.realWidth,fh=this.sprite.frame.realHeight,r=13*TS;this.sprite.body.setCircle(r,fw/2-r,fh/2-r);}
-    this.mz=this.art?62:28;this.mp=0;   // unde e gura țevii față de centrul soldatului
+    this.sprite.soldier=this;{const fw=this.sprite.frame.realWidth,fh=this.sprite.frame.realHeight,r=Math.round(10/(SS*K));this.sprite.body.setCircle(r,fw/2-r,fh/2-r);}
+    this.mz=this.art?30:14;this.mp=0;   // unde e gura țevii față de centrul soldatului
     this.sprite.setScale(SS*K);this.sprite.setCollideWorldBounds(true);
     this.sprite.disableBody(true,true);
     this.chute=sc.add.image(0,0,isPlayer?'chute':'chuteBot').setScale(K).setDepth(isPlayer?31:30).setVisible(false);
@@ -84,7 +84,7 @@ export class Soldier{
   updateLegs(dt){const L=this.legs;
     if(this.art){if(L.visible)L.setVisible(false);   // desenul nou: picioarele alternează (4 cadre: stâng înainte, drept, drept înainte, drept)
       if(this.alive&&this.state==='ground'&&!this.vehicle&&this.walk){const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y),b='spr_'+this.tk;
-        let f=b;if(sp>15){this.legT+=sp*dt*.055;const i=Math.floor(this.legT)%8;f=i?b+'_w'+i:b;}else this.legT=0;
+        const sc=this.sc,wet=this.wade&&!sc.ice&&sc.terrain(this.x,this.y)==='water';let f=wet?b+'_s0':b;if(sp>15){this.legT+=sp*dt*(wet?.07:.08);const i=Math.floor(this.legT)%8;f=wet?b+'_s'+i:i?b+'_w'+i:b;}else this.legT=0;
         if(this.sprite.texture.key!==f)this.sprite.setTexture(f);}
       return;}
     if(!this.alive||this.state!=='ground'||this.vehicle||!this.sprite.visible){if(L.visible)L.setVisible(false);return;}
