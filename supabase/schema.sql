@@ -175,6 +175,7 @@ declare
   v_total   int := least(greatest(coalesce((p->>'total')::int, 2), 2), 40);
   v_place   int;
   v_kills   int := least(greatest(coalesce((p->>'kills')::int, 0), 0), 40);
+  v_heads   int := least(greatest(coalesce((p->>'headshots')::int, 0), 0), least(greatest(coalesce((p->>'kills')::int, 0), 0), 40));
   v_real    int := 0;   -- eliminări de jucători reali: le va trimite serverul de multiplayer (Faza 2)
   v_surv    int := least(greatest(coalesce((p->>'survived')::int, 0), 0), 1800);
   v_turrets int := least(greatest(coalesce((p->>'turrets')::int, 0), 0), 4);
@@ -202,7 +203,7 @@ begin
   v_idx := bag_rank_index(v_before);
 
   if not v_quit then
-    v_gain := 20 + v_surv / 10 + v_kills * 50 + v_real * 100
+    v_gain := 20 + v_surv / 10 + v_kills * 50 + v_heads * 25 + v_real * 100
             + case when v_win then 300
                    when v_place <= 3 then 100
                    when (case when v_total >= 20 then v_place <= 10 else v_place <= v_half end) then 50
@@ -321,6 +322,7 @@ declare
   v_level  int := coalesce((p->>'level')::int, 0);
   v_win    boolean := coalesce((p->>'win')::boolean, false);
   v_kills  int := least(greatest(coalesce((p->>'kills')::int, 0), 0), 40);
+  v_heads  int := least(greatest(coalesce((p->>'headshots')::int, 0), 0), least(greatest(coalesce((p->>'kills')::int, 0), 0), 40));
   v_secs   int := greatest(coalesce((p->>'secs')::int, 0), 0);
   v_gain   int;
   v_money  int := 0;
@@ -331,7 +333,7 @@ begin
   if v_win and v_secs < 25 then raise exception 'too_fast'; end if;
   if v_level < 1 or v_level > v_c.level or (v_win and v_level <> v_c.level) then raise exception 'wrong_level'; end if;
 
-  v_gain := case when v_win then least(1000, 150 + 25 * v_level + 25 * v_kills) else least(300, 20 + 15 * v_kills) end;
+  v_gain := case when v_win then least(1000, 150 + 25 * v_level + 25 * v_kills + 20 * v_heads) else least(300, 20 + 15 * v_kills + 10 * v_heads) end;
   if v_win then v_money := camp_reward(v_level); end if;
 
   update campaign

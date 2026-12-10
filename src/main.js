@@ -7,7 +7,7 @@ import './style.css';
 import Phaser from 'phaser';
 import { t, setLang, getLang, onLang, num } from './i18n.js';
 import { Play } from './game/Play.js';
-import { initAudio } from './game/audio.js';
+import { initAudio, setMute, muted } from './game/audio.js';
 import { fmt, DPR, LOWEND, Q } from './game/config.js';
 import * as be from './backend.js';
 import { RANKS, rankInfo, rankIndex, rankName } from './progression.js';
@@ -242,6 +242,11 @@ $('again').addEventListener('click', () => {
 $('toMenu').addEventListener('click', () => { $('end').hidden = true; $('hud').hidden = true; $('menu').hidden = false; renderChip(); if (gameMode === 'camp') renderCamp(); });
 $('jump').addEventListener('click', () => { const sc = scene(); if (sc) sc.playerJump(); });
 $('pauseBtn').addEventListener('click', () => setPause(true));
+function muteUI() { const m = muted; $('muteBtn').textContent = m ? '🔇' : '🔊'; $('muteBtn').classList.toggle('off', m); $('muteToggle').textContent = t(m ? 'snd.on' : 'snd.off'); }
+function toggleMute() { setMute(!muted); muteUI(); }
+$('muteBtn').addEventListener('click', toggleMute); $('muteToggle').addEventListener('click', toggleMute);
+window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) toggleMute(); });
+muteUI(); onLang(muteUI);
 $('resume').addEventListener('click', () => setPause(false));
 $('quit').addEventListener('click', () => {
   const sc = scene(), s = sc && sc.quitMatch();

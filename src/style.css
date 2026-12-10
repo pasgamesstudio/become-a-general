@@ -416,3 +416,6 @@ body.touch .slot.on{padding:3px 12px 3px 10px}body.touch .slot.on span{font-size
 #scopeBtn b{color:#e6d39a}
 body.touch #scopeBtn{right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--S) + var(--B) + 84px);padding:10px 18px;font-size:16px}
 body.touch #scopeBtn b{display:none}
+
+#muteBtn{pointer-events:auto;width:44px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass)}
+#muteBtn.off{opacity:.75}

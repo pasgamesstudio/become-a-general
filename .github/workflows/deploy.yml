@@ -1,3 +1,5 @@
+# Publică automat jocul pe GitHub Pages la fiecare push pe ramura main.
+# În GitHub: Settings → Pages → Source: "GitHub Actions".
 name: Deploy
 on:
   push:
@@ -20,7 +22,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npm run build   # citește adresa și cheia publică din .env.production
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -32,7 +32,7 @@ export const LightMixin = {
     if (!L) return;
     makeLightTextures(this);
     this.darkRW = LOWEND ? 320 : 480;
-    this.dark = this.add.renderTexture(0, 0, this.darkRW, 270).setOrigin(0).setDepth(24.6);
+    this.dark = this.add.renderTexture(0, 0, this.darkRW, this.darkRW).setOrigin(0).setDepth(24.6);   // pătrat fix, întins pe ecran (fără resize: pe unele telefoane resize lăsa o parte neacoperită)
     this.lDot = this.make.image({ key: 'lightDot', add: false });
     this.lCone = this.make.image({ key: 'lightCone', add: false }).setOrigin(0, .5);
     // lumini fixe: felinar în fiecare sat, reflectoare la colțurile bazei, ferestre în case
@@ -47,13 +47,12 @@ export const LightMixin = {
 
   updateLight(dt, time) {
     if (!this.dark) return;
-    const L = TOD[this.tod], v = this.cam.worldView, RW = this.darkRW, RH = Math.max(32, Math.round(RW * v.height / v.width)), k = RW / v.width;
-    if (this.dark.height !== RH) this.dark.resize(RW, RH);
+    const L = TOD[this.tod], v = this.cam.worldView, RW = this.darkRW, RH = RW, k = RW / v.width, ky = RH / v.height;
     this.dark.setPosition(v.x, v.y).setDisplaySize(v.width, v.height);
     this.dark.clear(); this.dark.fill(L.color, L.alpha);
     const vis = (x, y, r) => x + r > v.x && x - r < v.right && y + r > v.y && y - r < v.bottom;
-    const dot = (x, y, r, a) => { if (!vis(x, y, r)) return; this.lDot.setPosition((x - v.x) * k, (y - v.y) * k).setScale(r * 2 * k / 128).setAlpha(a); this.dark.erase(this.lDot); };
-    const cone = (x, y, ang, len, a) => { if (!vis(x, y, len)) return; this.lCone.setPosition((x - v.x) * k, (y - v.y) * k).setScale(len * k / 256, len * k / 256 * .9).setRotation(ang).setAlpha(a); this.dark.erase(this.lCone); };
+    const dot = (x, y, r, a) => { if (!vis(x, y, r)) return; this.lDot.setPosition((x - v.x) * k, (y - v.y) * ky).setScale(r * 2 * k / 128, r * 2 * ky / 128).setAlpha(a); this.dark.erase(this.lDot); };
+    const cone = (x, y, ang, len, a) => { if (!vis(x, y, len)) return; const sx = Math.cos(ang) * k, sy = Math.sin(ang) * ky, kk = Math.hypot(sx, sy), kp = Math.hypot(-Math.sin(ang) * k, Math.cos(ang) * ky); this.lCone.setPosition((x - v.x) * k, (y - v.y) * ky).setScale(len * kk / 256, len * kp / 256 * .9).setRotation(Math.atan2(sy, sx)).setAlpha(a); this.dark.erase(this.lCone); };
     for (const l of this.lamps) dot(l.x, l.y, l.r, l.flick ? l.a * (.9 + Math.sin(time / 90 + l.x) * .05 + Math.random() * .05) : l.a);
     const P = this.player;
     // elicopterul are reflector

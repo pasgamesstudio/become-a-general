@@ -56,7 +56,7 @@
     <div class="keys">
       <div data-i18n-html="keys.jump"></div><div data-i18n-html="keys.move"></div><div data-i18n-html="keys.aim"></div>
       <div data-i18n-html="keys.use"></div><div data-i18n-html="keys.dig"></div><div data-i18n-html="keys.nade"></div>
-      <div data-i18n-html="keys.switch"></div><div data-i18n-html="keys.misc"></div><div data-i18n-html="keys.air"></div><div data-i18n-html="keys.scope"></div><div data-i18n-html="keys.pause"></div>
+      <div data-i18n-html="keys.switch"></div><div data-i18n-html="keys.misc"></div><div data-i18n-html="keys.air"></div><div data-i18n-html="keys.scope"></div><div data-i18n-html="keys.mute"></div><div data-i18n-html="keys.pause"></div>
     </div>
     <p class="note" data-i18n="menu.note"></p>
     <p class="note tnote" data-i18n="menu.touchNote"></p>
@@ -69,6 +69,7 @@
 <div id="hud" hidden>
   <div class="tl">
     <button id="pauseBtn" data-i18n-aria="hud.pause">II</button>
+    <button id="muteBtn" data-i18n-aria="hud.mute">🔊</button>
     <div class="panel"><div><b id="alive">0</b> <span id="aliveL"></span></div><div><b id="kills">0</b> <span data-i18n="hud.kills"></span></div></div>
   </div>
   <div id="msg"></div>
@@ -109,6 +110,7 @@
   <div class="card"><h2 data-i18n="pause.title"></h2><p class="sub" data-i18n="pause.text"></p>
     <p class="note mapinfo" id="pauseMap"></p>
     <p class="warnline" id="quitWarn" data-i18n="pause.quitWarn" hidden></p>
+    <button class="go alt" id="muteToggle"></button>
     <button class="go" id="resume" data-i18n="pause.resume"></button><button class="go alt" id="quit" data-i18n="pause.quit"></button></div>
 </div>
 
