@@ -87,7 +87,9 @@ export class Soldier{
       if(this.shadow){this.shadow.setVisible(on);if(on){const air=this.state==='air'?12:3;this.shadow.setTexture(sp.texture.key).setPosition(sp.x+air,sp.y+air*1.3).setRotation(sp.rotation).setScale(sp.scaleX*1.02).setAlpha(sp.alpha*.32);}}}
     if(this.art){if(L.visible)L.setVisible(false);   // desenul nou: picioarele alternează (4 cadre: stâng înainte, drept, drept înainte, drept)
       if(this.alive&&this.state==='ground'&&!this.vehicle&&this.walk){const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y),b='spr_'+this.tk;
-        const sc=this.sc,wet=this.wade&&!sc.ice&&sc.terrain(this.x,this.y)==='water';let f=wet?b+'_s0':b;if(sp>15){this.legT+=sp*dt*(wet?.07:.08);const i=Math.floor(this.legT)%8;f=wet?b+'_s'+i:i?b+'_w'+i:b;}else this.legT=0;
+        const sc=this.sc,wet=this.wade&&!sc.ice&&sc.terrain(this.x,this.y)==='water';// după un foc ține pușca la ochi 1,5 s (merge cu ea la ochi; pe loc: poziția de tragere, cu recul imediat după glonț)
+        const since=sc.time.now-(this.lastShot||-1e9),aim=since<1500&&sc.textures.exists(b+'_a1');
+        let f=wet?b+'_s0':aim?(since<110&&sc.textures.exists(b+'_f1')?b+'_f1':b+'_f0'):b;if(sp>15){this.legT+=sp*dt*(wet?.07:.08);const i=Math.floor(this.legT)%8;f=wet?b+'_s'+i:aim?b+'_a'+i:i?b+'_w'+i:b;}else this.legT=0;
         if(this.sprite.texture.key!==f)this.sprite.setTexture(f);}
       return;}
     if(!this.alive||this.state!=='ground'||this.vehicle||!this.sprite.visible){if(L.visible)L.setVisible(false);return;}
@@ -107,12 +109,16 @@ export class Soldier{
     if(this.hidden&&!raw&&!boom)d*=.4;
     if(!raw&&this.armor>0){const ab=Math.min(this.armor,d*.5);this.armor-=ab;d-=ab;}
     this.hp-=d;if(!raw){this.lastHit=this.sc.time.now;if(src&&src.sprite)this.lastAttacker=src;if(this.sprite.visible){this.sprite.setTintFill(0xffffff);this.sc.time.delayedCall(60,()=>{if(this.alive)this.unflash();});}}
-    if(this.hp<=0)this.die(raw?null:src);}
+    const was=this.alive;if(this.hp<=0)this.die(raw?null:src);
+    if(src&&src.isPlayer&&!this.isPlayer&&this.sc.hitMark)this.sc.hitMark(this,was&&!this.alive);
+    else if(this.isPlayer&&!raw&&d>0&&this.sc.playerHurt)this.sc.playerHurt(d);}
   unflash(){this.sprite.clearTint();if(this.tint)this.sprite.setTint(this.tint);}
   die(src){
     if(this.vehicle){const T=this.vehicle;T.driver=null;T.spr.body.setVelocity(0,0);this.vehicle=null;}
     this.alive=false;this.hp=0;this.reloading=false;this.dig=null;this.hidden=false;
     this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture(this.art&&this.sc.textures.exists('spr_dead_'+this.tk)?'spr_dead_'+this.tk:this.art&&this.sc.textures.exists('spr_dead')?'spr_dead':'dead').setDepth(3).setScale(SS*K);this.chute.setVisible(false);
+    {const sp=this.sprite,r0=sp.rotation,ang=src&&src!==this&&src.x!=null?Math.atan2(this.y-src.y,this.x-src.x):r0,fin=ang+(Math.random()-.5)*.6,sg=Math.random()<.5?-1:1;   // cade pe spate, cu capul în direcția opusă celui care a tras
+      sp.setRotation(fin+sg*.7).setScale(SS*K*.8);this.sc.tweens.add({targets:sp,rotation:fin,scale:SS*K,duration:280,ease:'Quad.out'});}
     {const sp=this.sprite;this.sc.time.delayedCall(3500,()=>{if(!this.alive&&sp.active)this.sc.tweens.add({targets:sp,alpha:0,duration:1500,onComplete:()=>{if(!this.alive)sp.setVisible(false);}});});}   // după câteva secunde, corpul dispare
     if(src&&src!==this)src.kills++;
     const items=[];for(const i of [1,2]){const p=this.weapons[i];if(p&&p.mag+p.reserve>0)items.push({type:'weapon',id:p.id,ammo:p.mag+p.reserve});}

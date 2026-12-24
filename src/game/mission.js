@@ -63,6 +63,11 @@ export const MissionMixin = {
     P.sprite.setRotation(Math.atan2(W / 2 - st.y, W / 2 - st.x));
     P.maxHp = P.hp = b.hp || 100; P.dmgMul = b.dmg || 1; P.armor = b.armor || 0; P.medkits = b.medkits || 0; P.grenades = b.grenades || 0; P.strikes = b.strikes || 0;
     if (b.weapon) P.take([{ type: 'weapon', id: b.weapon, ammo: b.weapon === 'rifle' ? 120 : 150 }]);
+    // postul de lunetist: fără armă principală o primești direct, altfel te așteaptă într-o cutie lângă start
+    if (b.sniper) {
+      if (!b.weapon) P.take([{ type: 'weapon', id: 'sniper', ammo: 20 }]);
+      else { const a = Math.atan2(W / 2 - st.y, W / 2 - st.x) + .9; this.addBag(st.x + Math.cos(a) * 70, st.y + Math.sin(a) * 70, [{ type: 'weapon', id: 'sniper', ammo: 20 }], 'crate'); }
+    }
     if (b.launcher) { P.take([{ type: 'weapon', id: 'javelin', ammo: 2 }]); P.cur = P.weapons[1] ? 1 : 0; }
     this.extract = { x: st.x, y: st.y, r: 120 };
     this.add.circle(st.x, st.y, 120).setStrokeStyle(3, 0x8dff8a, .55).setDepth(1.6);

@@ -7,6 +7,7 @@ import { t } from '../i18n.js';
 const PXM = 64;                          // 1 m = 64 px pe hartă
 const H_MAN = 1.8 * PXM, H_WALL = 2.6 * PXM, EYE = 1.6 * PXM;
 const SKY = { day: '#9cc3e4', dusk: '#c98a6a', night: '#141b2c' };
+const HAZE = { day: 'rgba(196,214,228,', dusk: 'rgba(214,160,130,', night: 'rgba(30,40,60,' };
 const GROUND = { summer: '#5d7d3c', autumn: '#857a3c', winter: '#dfe6ea', desert: '#d6b878' };
 const CROWN = { summer: ['#3f8a35', '#2f6b2a'], autumn: ['#c8641e', '#a8481a'], winter: ['#e8eef0', '#4d7a52'], desert: ['#6f8a3a', '#56702c'] };
 const WALLC = { summer: ['#8a6a45', '#a07c52'], autumn: ['#8f4a3a', '#a85a46'], winter: ['#7b7f84', '#92969b'], desert: ['#c9b48c', '#dcc8a0'] };
@@ -17,15 +18,19 @@ function loadArt() {
   if (artLoaded) return; artLoaded = true;
   const L = (k, f) => { const im = new Image(); im.src = 'sprites/side/' + f; ART[k] = im; };
   for (const n of ['day', 'dusk', 'night']) L('sky_' + n, 'sky_' + n + '.jpg');
-  for (const n of ['wood', 'brick', 'stone', 'plaster']) L('wall_' + n, 'wall_' + n + '.png');
-  for (let i = 0; i < 9; i++) L('tree' + i, 'tree' + i + '.png');
+  for (const n of ['wood', 'brick', 'stone', 'plaster']) { L('wall_' + n, 'wall_' + n + '.jpg'); L('wall_' + n + '_win', 'wall_' + n + '_win.jpg'); }
+  for (let i = 0; i < 16; i++) L('tree' + i, 'tree' + i + '.png');
+  for (const n of ['grass', 'forest', 'snow', 'sand']) { const im = new Image(); im.src = 'tex/' + n + '.jpg'; ART['gr_' + n] = im; }
   for (const n of ['rock', 'bush', 'crate', 'barrel', 'tent', 'tower']) L(n, n + '.png');
-  for (const tk of ['p', 'e', 'bot', 'officer']) for (let i = 0; i < 6; i++) { L('R_' + tk + i, 'sold_' + tk + i + '.png'); L('L_' + tk + i, 'solL_' + tk + i + '.png'); L('F_' + tk + i, 'solF_' + tk + i + '.png'); L('B_' + tk + i, 'solB_' + tk + i + '.png'); }
+  for (const tk of ['p', 'e', 'bot', 'officer']) for (let i = 0; i < 6; i++) { L('R_' + tk + i, 'sold_' + tk + i + '.png'); L('L_' + tk + i, 'solL_' + tk + i + '.png'); L('F_' + tk + i, 'solF_' + tk + i + '.png'); L('B_' + tk + i, 'solB_' + tk + i + '.png');
+    for (const v of ['R', 'L', 'F', 'B']) { L(v + 'a_' + tk + i, 'sol' + v + 'a_' + tk + i + '.png'); if (i < 2) L(v + 'f_' + tk + i, 'sol' + v + 'f_' + tk + i + '.png'); } }
+  for (const tk of ['p', 'e', 'bot', 'officer']) L('D_' + tk, 'solD_' + tk + '.png');
 }
 // unde e capul și corpul în fiecare set de cadre (fracțiuni din lățime): din profil spre dreapta/stânga, din față, din spate
-const SET = { R: { head: .51, body: .40, bw: .30 }, L: { head: .47, body: .62, bw: .30 }, F: { head: .45, body: .44, bw: .38 }, B: { head: .61, body: .62, bw: .38 } };
+const SET = { R: { head: .56, body: .394, bw: .2 }, L: { head: .44, body: .606, bw: .2 }, F: { head: .542, body: .531, bw: .34 }, B: { head: .502, body: .465, bw: .37 } };
 const ok = im => im && im.complete && im.naturalWidth > 0;
-const TREES = { summer: [0, 1, 2, 3, 6], autumn: [4, 4, 5, 4], winter: [1, 5, 1], desert: [7, 8, 7, 8, 5] };
+const TREES = { summer: [0, 1, 2, 3, 6], autumn: [4, 4, 4, 5, 1, 0], winter: [9, 10, 11, 12, 13, 14, 15], desert: [7, 8, 7, 8, 5] };
+const GTEX = { summer: 'grass', autumn: 'forest', winter: 'snow', desert: 'sand' };
 const WALLMAT = { summer: 'wood', autumn: 'brick', winter: 'stone', desert: 'plaster' };
 const hash = (x, y) => { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return h - Math.floor(h); };
 
@@ -122,14 +127,30 @@ export const ScopeMixin = {
     X.fillStyle = SKY[tod] || SKY.day; X.fillRect(0, 0, W, H);
     if (ok(sky)) { const sh = Math.max(hor, 1), sw2 = W * (2 * Math.PI) / f, off = (((yaw / (2 * Math.PI)) * sw2) % sw2 + sw2) % sw2; for (let x = -off; x < W; x += sw2) X.drawImage(sky, x, 0, sw2, sh); }
     X.fillStyle = GROUND[biome] || GROUND.summer; X.fillRect(0, Math.max(0, hor), W, H);
-    X.fillStyle = 'rgba(0,0,0,.06)'; for (let i = 1; i < 16; i++) { const d = 60 * Math.pow(1.35, i), y = hor + EYE * F / d; if (y < H) X.fillRect(0, y, W, 1); }
+    const gt = ART['gr_' + (GTEX[biome] || 'grass')];
+    if (ok(gt)) {   // solul: fiecare rând de pe ecran e o linie din lume (perspectivă corectă, se rotește odată cu luneta)
+      if (this._gmipIm !== gt) {   // variante tot mai mici ale texturii, ca departe să nu pâlpâie
+        this._gmipIm = gt; this._gmip = []; let src = gt, w = gt.naturalWidth, h = gt.naturalHeight;
+        for (let L = 0; L < 7 && w >= 8; L++) { const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(src, 0, 0, w, h); this._gmip.push(X.createPattern(c, 'repeat')); src = c; w = w >> 1; h = h >> 1; }
+      }
+      const q0 = .45, cy = Math.cos(yaw), sy = Math.sin(yaw), step = Math.max(1, Math.round(H / 600)), pf = P.x * cy + P.y * sy, ps = -P.x * sy + P.y * cy;   // q0: pixeli de hartă pe pixel de textură
+      for (let y = Math.max(0, Math.ceil(hor) + 1); y < H; y += step) {
+        const d = EYE * F / (y - hor); if (d > 60000) continue;
+        const k = F / d, Lv = Math.max(0, Math.min(this._gmip.length - 1, Math.floor(Math.log2(1 / Math.max(1e-6, k * q0))))), q = q0 * (1 << Lv), gg = (y - hor) / d, pat = this._gmip[Lv];
+        // (u,v) textură → ecran: x = W/2 + k·((w-P)·dreapta), y = rând - g·((w-P)·înainte - d)
+        pat.setTransform(new DOMMatrix([-k * q * sy, -gg * q * cy, k * q * cy, -gg * q * sy, W / 2 - k * ps, y + gg * (pf + d)]));
+        X.fillStyle = pat; X.fillRect(0, y, W, step);
+      }
+    }
+    { const hz = Math.max(0, hor), g = X.createLinearGradient(0, hz, 0, hz + H * .1), c = HAZE[tod] || HAZE.day;   // ceață spre orizont
+      g.addColorStop(0, c + '.4)'); g.addColorStop(1, c + '0)'); X.fillStyle = g; X.fillRect(0, hz, W, H * .1); }
     // pereții: textura materialului, coloană cu coloană
     const zb = new Float32Array(W), wtop = new Float32Array(W).fill(-1e9), wc = WALLC[biome] || WALLC.summer, wt = ART['wall_' + (WALLMAT[biome] || 'wood')], wtOk = ok(wt), tw = H_WALL;
     for (let x = 0; x < W; x++) {
       const a = yaw + Math.atan((x - W / 2) / F), r = this.scopeCast(P.x, P.y, a, maxD), d = r.d * Math.cos(a - yaw); zb[x] = d;
       if (r.d < Infinity) {
         const top = hor - (H_WALL - EYE) * F / d, bot = hor + EYE * F / d; wtop[x] = top;
-        if (wtOk) { const hx = P.x + Math.cos(a) * r.d, hy = P.y + Math.sin(a) * r.d, u = (((r.side ? hx : hy) % tw) + tw) % tw / tw; X.drawImage(wt, Math.min(wt.naturalWidth - 1, u * wt.naturalWidth | 0), 0, 1, wt.naturalHeight, x, top, 1, bot - top); if (r.side) { X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(x, top, 1, bot - top); } }
+        if (wtOk) { const hx = P.x + Math.cos(a) * r.d, hy = P.y + Math.sin(a) * r.d, cw = r.side ? hx : hy, cell = Math.floor(cw / tw), wv = ART['wall_' + (WALLMAT[biome] || 'wood') + '_win'], tex = hash(cell * 7.3 + (r.side ? hy : hx) * .01 | 0, cell) < .35 && ok(wv) ? wv : wt, u = ((cw % tw) + tw) % tw / tw; X.drawImage(tex, Math.min(tex.naturalWidth - 1, u * tex.naturalWidth | 0), 0, 1, tex.naturalHeight, x, top, 1, bot - top); if (r.side) { X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(x, top, 1, bot - top); } }
         else { X.fillStyle = wc[r.side]; X.fillRect(x, top, 1, bot - top); }
       }
     }
@@ -142,6 +163,7 @@ export const ScopeMixin = {
     for (const p of N.bushes || []) sp.push({ k: 'img', img: biome === 'winter' || biome === 'desert' ? 'rock' : 'bush', x: p.x, y: p.y, h: (biome === 'winter' || biome === 'desert' ? .5 : .9) * PXM });
     for (const p of this.campProps || []) sp.push({ k: 'img', img: p.k, x: p.x, y: p.y, h: p.h });
     for (const s of this.soldiers) if (s !== P && s.sprite.visible && s.alive && s.state === 'ground') sp.push({ k: 's', o: s, x: s.x, y: s.y });
+      else if (s !== P && !s.alive && s.sprite.visible && s.sprite.alpha > .05) sp.push({ k: 'dead', o: s, x: s.x, y: s.y });
     for (const o of sp) { o.dx = o.x - P.x; o.dy = o.y - P.y; o.d = Math.hypot(o.dx, o.dy); }
     sp.sort((a, b) => b.d - a.d);
     const crown = CROWN[biome] || CROWN.summer, cr = Math.cos(yaw + Math.PI / 2), sr = Math.sin(yaw + Math.PI / 2);
@@ -151,6 +173,11 @@ export const ScopeMixin = {
       if (Math.abs(ang) > f * .8 || o.d > maxD) continue;
       const d = o.d * Math.cos(ang); if (d < 20) continue;
       const sx = W / 2 + Math.tan(ang) * F, ground = hor + EYE * F / d;
+      if (o.k === 'dead') {   // căzut la pământ, culcat pe sol
+        const s = o.o, tk = s.tex === 'officer' || s.cmd ? 'officer' : s.team === 'e' ? 'e' : s.team === 'p' ? 'p' : 'bot', im = ART['D_' + tk];
+        if (ok(im)) { const w = H_MAN * F / d, h = w * im.naturalHeight / im.naturalWidth; X.globalAlpha = s.sprite.alpha; drawClip(im, sx - w / 2, ground - h * .92, w, h, d); X.globalAlpha = 1; }
+        continue;
+      }
       if (o.k === 'img') {
         const im = ART[o.img], h = o.h * F / d;
         if (!ok(im)) { if (o.img.indexOf('tree') === 0) { const w = h * .7; X.fillStyle = '#5a3d22'; X.fillRect(sx - w * .06, ground - h * .45, w * .12, h * .45); X.fillStyle = crown[0]; X.beginPath(); X.ellipse(sx, ground - h * .64, w * .5, h * .36, 0, 0, 6.283); X.fill(); } continue; }
@@ -163,7 +190,9 @@ export const ScopeMixin = {
         // direcția soldatului față de tine: vine spre tine (față), pleacă (spate) sau merge într-o parte (profil)
         const tx = -o.dx / o.d, ty = -o.dy / o.d, mvx = spd > 15 ? v.x / spd : Math.cos(s.sprite.rotation), mvy = spd > 15 ? v.y / spd : Math.sin(s.sprite.rotation);
         const dt2 = mvx * tx + mvy * ty, set = dt2 > .6 ? 'F' : dt2 < -.6 ? 'B' : (mvx * cr + mvy * sr > 0 ? 'R' : 'L');
-        const fi = spd > 15 ? 1 + (Math.floor(this.time.now / (spd > 120 ? 90 : 140)) % 4) : 0, im = ART[set + '_' + tk + fi];
+        const since = this.time.now - (s.lastShot || -1e9), aim = since < 1500, fi = spd > 15 ? (Math.floor(this.time.now / (spd > 120 ? 90 : 140)) % 6) : 0;
+        // pușca: jos când merge liniștit, la ochi după ce a tras, iar pe loc poziția de tragere (cu recul imediat după glonț)
+        const im = aim ? (spd > 15 ? ART[set + 'a_' + tk + fi] : ART[set + 'f_' + tk + (since < 110 ? 1 : 0)]) : ART[set + '_' + tk + (spd > 15 ? fi : 0)];
         const top = ground - h;
         if (ok(im)) {
           const w = h * im.naturalWidth / im.naturalHeight, G = SET[set], bx = sx - w * G.body;

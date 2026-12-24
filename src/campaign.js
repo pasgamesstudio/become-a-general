@@ -28,6 +28,7 @@ export const CATALOG = [
   { id: 'armory',    cost: 2200, req: ['barracks'] },
   { id: 'mg',        cost: 2800, req: ['armory'] },
   { id: 'range',     cost: 3000, req: ['armory'] },
+  { id: 'sniper',    cost: 2400, req: ['range'] },
   { id: 'air',       cost: 3500, req: ['radio'] },
   { id: 'bunker',    cost: 4500, req: ['infirmary'] },
   { id: 'depot',     cost: 5000, req: ['range'] },
@@ -57,6 +58,7 @@ export function bonuses(items = {}) {
     radio: o('radio'),
     strikes: (o('air') ? 1 : 0) + (o('heliport') ? 1 : 0),
     launcher: o('depot'),
+    sniper: o('sniper'),
     dmg: 1 + (o('range') ? 0.15 : 0) + 0.03 * owned(items, 'marks'),
     hp: 100 + (o('bunker') ? 25 : 0) + 5 * owned(items, 'fitness')
   };

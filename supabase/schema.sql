@@ -285,7 +285,7 @@ returns table (id text, cost int, req text[], rep boolean)
 language sql immutable as $$
   values ('land', 300, '{}'::text[], false), ('jeep', 800, '{land}', false), ('barracks', 1500, '{jeep}', false),
          ('radio', 1200, '{barracks}', false), ('infirmary', 1600, '{barracks}', false), ('armory', 2200, '{barracks}', false),
-         ('mg', 2800, '{armory}', false), ('range', 3000, '{armory}', false), ('air', 3500, '{radio}', false),
+         ('mg', 2800, '{armory}', false), ('range', 3000, '{armory}', false), ('sniper', 2400, '{range}', false), ('air', 3500, '{radio}', false),
          ('bunker', 4500, '{infirmary}', false), ('depot', 5000, '{range}', false), ('heliport', 7000, '{air}', false),
          ('fitness', 2000, '{bunker}', true), ('marks', 2500, '{range}', true)
 $$;

@@ -20,7 +20,7 @@ export function mkWeapon(id){const d=WEAPONS[id],w={id,...d,magSize:d.mag,mag:d.
   Object.defineProperty(w,'name',{get:()=>weaponName(id)});return w;}
 function pickW(list,R=Math.random){let s=list.reduce((a,b)=>a+b[1],0),r=R()*s;for(const [k,w] of list){if((r-=w)<0)return k;}return list[0][0];}
 export function genLoot(R=Math.random){const r=R(),it=[];
-  if(r<.5)it.push({type:'weapon',id:pickW([['smg',30],['shotgun',25],['rifle',30],['sniper',15]],R)});
+  if(r<.5)it.push({type:'weapon',id:pickW([['smg',30],['shotgun',25],['rifle',28],['sniper',22]],R)});
   else if(r<.63)it.push({type:'grenade',n:2});
   else if(r<.69)it.push({type:'grenade',n:1});
   else if(r<.86)it.push({type:'medkit',n:1});else it.push({type:'vest'});

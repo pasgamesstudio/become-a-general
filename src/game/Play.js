@@ -7,9 +7,10 @@ import { FxMixin } from './fx.js';
 import { LightMixin, TOD } from './light.js';
 import { MapGenMixin } from './mapgen.js';
 import { ScopeMixin } from './scope.js';
-import { bang } from './audio.js';
+import { bang, tick } from './audio.js';
 import { makeTextures, makeBiomeTextures, BIOMES, K } from './textures.js';
 import { Tank, Turret, Soldier, JEEP_MG } from './entities.js';
+import { TutorialMixin } from './tutorial.js';
 import { touch } from '../ui/touch.js';
 
 /* ---------- scena jocului ---------- */
@@ -20,7 +21,7 @@ const TILE=128;   // câți pixeli de hartă acoperă o textură de 512 px
 export class Play extends Phaser.Scene{
   preload(){for(const [k,f] of Object.entries(REAL))if(!this.textures.exists('real_'+k))this.load.image('real_'+k,f);
     // desene pentru soldați, pietre și lăzi (public/sprites); dacă lipsesc, rămân cele desenate din cod
-    const SP=['wbridge0','wbridge1','wbridge2','wbridge3','wbridge4','f_table','f_shelf','f_barrel','f_barrels','f_sacks','f_fire','f_logs','f_rtable','f_ammo','dead','rock','crate','crateOpen','floor_planks','floor_stone','floor_tiles'];for(const k of ['player','bot','enemy','officer']){SP.push(k,'dead_'+k);for(let i=1;i<8;i++)SP.push(k+'_w'+i);for(let i=0;i<8;i++)SP.push(k+'_s'+i);}
+    const SP=['wbridge0','wbridge1','wbridge2','wbridge3','wbridge4','f_table','f_shelf','f_barrel','f_barrels','f_sacks','f_fire','f_logs','f_rtable','f_ammo','dead','rock','crate','crateOpen','floor_planks','floor_stone','floor_tiles'];for(const k of ['player','bot','enemy','officer']){SP.push(k,'dead_'+k);for(let i=1;i<8;i++)SP.push(k+'_w'+i);for(let i=0;i<8;i++)SP.push(k+'_s'+i,k+'_a'+i);SP.push(k+'_f0',k+'_f1');}
     for(const m of ['plaster','stone','brick','wood'])for(const d of ['h','v'])SP.push('wall_'+m+'_'+d,'post_'+m+'_'+d);
     for(const [p,n] of [['tree_s',6],['tree_a',8],['tree_w',6],['rug',12],['bed',14]])for(let i=0;i<n;i++)SP.push(p+i);
     for(const k of ['plant0','plant1','plant2','plant3','books','lantern','lamp','globe'])SP.push('prop_'+k);
@@ -72,7 +73,7 @@ export class Play extends Phaser.Scene{
     this.perf={t:0,n:0,grace:1.5};
     this.initFx();
     this.initLight();
-    this.scopeInit();
+    this.scopeInit();this.tutInit();
     if(this.cam.postFX&&!LOWEND&&Q.level>=2){const cm=this.cam.postFX.addColorMatrix();cm.saturate(.18);cm.contrast(.08,true);this.cam.postFX.addVignette(.5,.5,.88,.34);}   // culori mai vii + margini umbrite (doar WebGL)
     // umbre de nori care trec încet peste hartă
     this.clouds=[];for(let i=0;i<(Q.level>=2?Math.round(W/(LOWEND?1600:700)):0);i++){const c=this.add.image(Math.random()*W,Math.random()*W,'cloud').setDepth(24).setAlpha(.13+Math.random()*.06).setScale(K*(3.5+Math.random()*3)).setRotation(Math.random()*6.28);c.vx=14+Math.random()*10;c.vy=6+Math.random()*6;this.clouds.push(c);}
@@ -301,7 +302,7 @@ export class Play extends Phaser.Scene{
   /* kind: true = geanta lăsată de un soldat mort, 'crate' = ladă militară cu lansator de rachete, altfel geantă obișnuită */
   addBag(x,y,items,drop){const crate=drop==='crate';this.bags.push({x,y,items,empty:false,opened:false,crate,spr:this.add.image(x,y,crate?(this.textures.exists('spr_crate')?'spr_crate':'crate'):drop?(this.boxKey('f_ammo')||'dropBag'):(this.boxKey('crate')||'bag')).setScale(crate?K:drop&&this.boxKey('f_ammo')?.42:this.boxKey('crate')?K*.8:K).setRotation(!crate?(Math.random()-.5)*.6:0).setDepth(4)});}
   nearestBag(x,y,max,bot){let best=null,bd=max;for(const b of this.bags){if(b.empty||(bot&&bot.ai.seen.has(b)))continue;const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b;}}return best;}
-  openBag(s,b){const res=s.take(b.items);b.items=res.left;if(!s.isPlayer)s.ai.seen.add(b);
+  openBag(s,b){if(s.isPlayer)this.tutOpened();const res=s.take(b.items);b.items=res.left;if(!s.isPlayer)s.ai.seen.add(b);
     b.opened=true;const bo=b.spr.texture.key==='spr_f_ammo'?null:this.boxKey('crateOpen');if(b.items.length){if(bo)b.spr.setTexture(bo);else b.spr.setTint(0xb8b8b0);}else{if(bo)b.spr.setTexture(bo);b.spr.setAlpha(.5);b.empty=true;}
     if(s.isPlayer){res.labels.forEach((l,i)=>this.float(s.x,s.y-26-i*18,l,'#ffe08a'));if(!res.labels.length)this.float(s.x,s.y-26,t('float.nothing'),'#ddd');}}
   randomInZone(x,y){const z=this.zone,W=this.W;
@@ -314,7 +315,20 @@ export class Play extends Phaser.Scene{
   los(x1,y1,x2,y2){const L=this._ln||(this._ln=new Phaser.Geom.Line());L.setTo(x1,y1,x2,y2);const a=Math.min(x1,x2),b=Math.max(x1,x2),c=Math.min(y1,y2),d=Math.max(y1,y2);
     for(const r of this.wallRects){if(r.right<a||r.x>b||r.bottom<c||r.y>d)continue;if(Phaser.Geom.Intersects.LineToRectangle(L,r))return false;}return true;}
   findEnemy(me,range){let best=null,bd=range;for(const s of this.soldiers){if(s===me||!s.alive||s.state!=='ground'||(me.team&&s.team===me.team))continue;const d=Math.hypot(s.x-me.x,s.y-me.y);if(s.hidden&&d>150)continue;if(d<bd&&this.los(me.x,me.y,s.x,s.y)){bd=d;best=s;}}return best;}
-  fire(o,a,w){if(this._scopeHitscan)return;const b=this.bullets.create(o.x+Math.cos(a)*(o.mz||24)*.8,o.y+Math.sin(a)*(o.mz||24)*.8,'bullet');Object.assign(b,{isBullet:true,owner:o,dmg:w.dmg*(o.dmgMul||1),range:w.range,sx:b.x,sy:b.y});
+  // reacție la lovituri: un X mic pe țintă (roșu la eliminare) și un clic; când ești lovit, ecranul tremură puțin
+  // bară de viață discretă deasupra fiecărui soldat rănit (verde → galben → roșu); la cei întregi nu apare
+  drawHpBars(){if(!this.hpG)this.hpG=this.add.graphics().setDepth(29);const g=this.hpG;g.clear();if(this.scoped)return;const vw=this.cam.worldView;
+    for(const s of this.soldiers){if(!s.alive||s.state!=='ground'||s.vehicle||s.hidden||!s.sprite.visible||s.sprite.alpha<.3||!vw.contains(s.x,s.y))continue;
+      const mx=s._hpMax=Math.max(s._hpMax||s.maxHp||100,s.hp),f=Math.max(0,Math.min(1,s.hp/mx));if(f>=.999)continue;
+      const w=26,h=3,x=s.x-w/2,y=s.y-28,c=f>.6?0x8dff8a:f>.3?0xffd35a:0xff5a4a;
+      g.fillStyle(0x000000,.45).fillRect(x-1,y-1,w+2,h+2);g.fillStyle(c,.85).fillRect(x,y,w*f,h);}}
+  hitMark(s,kill){const now=this.time.now;if(!kill&&now-(this._hmT||0)<70)return;this._hmT=now;
+    tick(kill?520:1500,kill?.12:.05,kill?1:.7);if(this.scoped)return;
+    const g=this.add.graphics().setDepth(40),c=kill?0xff4a3a:0xffffff,r=kill?11:8,lw=kill?3.5:2.5;
+    for(const[col,w]of[[0x000000,lw+2.5],[c,lw]]){g.lineStyle(w,col,col?1:.7);g.lineBetween(-r,-r,-r*.4,-r*.4);g.lineBetween(r,r,r*.4,r*.4);g.lineBetween(-r,r,-r*.4,r*.4);g.lineBetween(r,-r,r*.4,-r*.4);}
+    g.setPosition(s.x,s.y);this.tweens.add({targets:g,scale:kill?1.6:1.3,alpha:0,duration:kill?480:320,ease:'Quad.out',onComplete:()=>g.destroy()});}
+  playerHurt(d){const now=this.time.now;if(now-(this._phT||0)<160)return;this._phT=now;if(!this.scoped)this.cam.shake(110,Math.min(.006,.0018+d*.00012));}
+  fire(o,a,w){if(o.isPlayer)this.tutFired();if(this._scopeHitscan)return;const b=this.bullets.create(o.x+Math.cos(a)*(o.mz||24)*.8,o.y+Math.sin(a)*(o.mz||24)*.8,'bullet');Object.assign(b,{isBullet:true,owner:o,dmg:w.dmg*(o.dmgMul||1),range:w.range,sx:b.x,sy:b.y});
     b.setScale(K).setRotation(a).setDepth(9);this.physics.velocityFromRotation(a,w.speed,b.body.velocity);}
   fireRocket(o,a,spec,tx,ty,tank){const off=tank?46:26,x=o.x+Math.cos(a)*off,y=o.y+Math.sin(a)*off,r=this.rockets.create(x,y,spec.tex);
     let md=spec.range;if(tx!=null)md=Math.min(md,Math.max(70,Math.hypot(tx-x,ty-y)));
@@ -393,7 +407,7 @@ export class Play extends Phaser.Scene{
     this.watchPerf(this.game.loop.rawDelta);
     this.fxUpdate(dt);
     this.updateLight(dt,time);
-    this.scopeUpdate(dt);
+    this.scopeUpdate(dt);this.tutUpdate();this.drawHpBars();
     for(const c of this.clouds){c.x+=c.vx*dt;c.y+=c.vy*dt;if(c.x>W+700)c.x=-700;if(c.y>W+700)c.y=-700;}
     this.updateZone(dt);this.drawZone();this.drawDig(time);
     const bz=this.baseZoom(),tz=P.state==='heli'?bz*.55:P.state==='air'?bz*(.6+.4*Math.min(1,P.airT/AIR)):P.vehicle?bz*(P.vehicle.kind==='jeep'?.75:.8):bz;
@@ -507,4 +521,4 @@ export class Play extends Phaser.Scene{
   }
 }
 
-Object.assign(Play.prototype,MissionMixin,FxMixin,LightMixin,MapGenMixin,ScopeMixin);
+Object.assign(Play.prototype,MissionMixin,FxMixin,LightMixin,MapGenMixin,ScopeMixin,TutorialMixin);
