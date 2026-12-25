@@ -38,7 +38,7 @@ export function shot(kind,dist,dx){
     const pan=actx.createStereoPanner?actx.createStereoPanner():null,out=actx.createGain();out.gain.value=1;
     const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=12000*Math.pow(1-far,2)+700;lp.connect(out);
     if(pan){pan.pan.value=Math.max(-.85,Math.min(.85,(dx||0)/700));out.connect(pan);pan.connect(bus);}else out.connect(bus);
-    const send=actx.createGain();send.gain.value=P[6]*(.25+far*1.1);out.connect(send);send.connect(verb);
+    // fără ecou la împușcături (cerut): sunet sec
     const src=(o)=>{const s=actx.createBufferSource();s.buffer=wn;s.playbackRate.value=r;s.start(t,Math.random()*.3);s.stop(t+o);return s;};
     // 1. pocnetul: zgomot foarte scurt, doar înalte
     {const s=src(.03),hp=actx.createBiquadFilter(),g=actx.createGain();hp.type='highpass';hp.frequency.value=P[0]*r;g.gain.setValueAtTime(v*1.1*(1-far*.8),t);g.gain.exponentialRampToValueAtTime(.001,t+.018);s.connect(hp);hp.connect(g);g.connect(lp);}
