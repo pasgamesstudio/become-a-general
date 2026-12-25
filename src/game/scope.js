@@ -1,11 +1,14 @@
 // Luneta: cu pușca cu lunetă, jocul trece din vederea de sus în vederea prin lunetă (2,5D), construită din aceeași hartă.
 // Pereții caselor vin din wallRects, copacii și soldații sunt desenați ca siluete la distanța lor. Lovitura e calculată pe zone:
 // cap (eliminare), corp, mâini/picioare. Intră/ieși: clic dreapta sau Z (laptop), butonul de lunetă (telefon).
+import pkg from '../../package.json';
+const CB = '?v=' + pkg.version;
 import { ui } from '../ui/hud.js';
 import { t } from '../i18n.js';
 
 const PXM = 64;                          // 1 m = 64 px pe hartă
-const H_MAN = 1.8 * PXM, H_WALL = 2.6 * PXM, EYE = 1.6 * PXM;
+const H_MAN = 1.8 * PXM, H_WALL = 2.6 * PXM;
+let EYE = 1.6 * PXM;   // înălțimea ochiului: în picioare 1,6 m, aplecat 1,1 m, pe burtă 0,35 m
 const SKY = { day: '#9cc3e4', dusk: '#c98a6a', night: '#141b2c' };
 const HAZE = { day: 'rgba(196,214,228,', dusk: 'rgba(214,160,130,', night: 'rgba(30,40,60,' };
 const GROUND = { summer: '#5d7d3c', autumn: '#857a3c', winter: '#dfe6ea', desert: '#d6b878' };
@@ -16,11 +19,11 @@ const TEAMC = { e: ['#5c6b78', '#3c4650'], officer: ['#2f3338', '#1f2226'], p: [
 const ART = {}; let artLoaded = false;
 function loadArt() {
   if (artLoaded) return; artLoaded = true;
-  const L = (k, f) => { const im = new Image(); im.src = 'sprites/side/' + f; ART[k] = im; };
+  const L = (k, f) => { const im = new Image(); im.src = 'sprites/side/' + f + CB; ART[k] = im; };
   for (const n of ['day', 'dusk', 'night']) L('sky_' + n, 'sky_' + n + '.jpg');
   for (const n of ['wood', 'brick', 'stone', 'plaster']) { L('wall_' + n, 'wall_' + n + '.jpg'); L('wall_' + n + '_win', 'wall_' + n + '_win.jpg'); }
   for (let i = 0; i < 16; i++) L('tree' + i, 'tree' + i + '.png');
-  for (const n of ['grass', 'forest', 'snow', 'sand']) { const im = new Image(); im.src = 'tex/' + n + '.jpg'; ART['gr_' + n] = im; }
+  for (const n of ['grass', 'forest', 'snow', 'sand']) { const im = new Image(); im.src = 'tex/' + n + '.jpg' + CB; ART['gr_' + n] = im; }
   for (const n of ['rock', 'bush', 'crate', 'barrel', 'tent', 'tower']) L(n, n + '.png');
   for (const tk of ['p', 'e', 'bot', 'officer']) for (let i = 0; i < 6; i++) { L('R_' + tk + i, 'sold_' + tk + i + '.png'); L('L_' + tk + i, 'solL_' + tk + i + '.png'); L('F_' + tk + i, 'solF_' + tk + i + '.png'); L('B_' + tk + i, 'solB_' + tk + i + '.png');
     for (const v of ['R', 'L', 'F', 'B']) { L(v + 'a_' + tk + i, 'sol' + v + 'a_' + tk + i + '.png'); if (i < 2) L(v + 'f_' + tk + i, 'sol' + v + 'f_' + tk + i + '.png'); } }
@@ -113,6 +116,7 @@ export const ScopeMixin = {
   },
   scopeRender() {
     const X = this._scopeX, cv = this._scopeCv, W = cv.width, H = cv.height, P = this.player, f = this.scopeFov(), F = (W / 2) / Math.tan(f / 2);
+    { const st = this.player && this.player.stance; EYE = (st === 'prone' ? .35 : st === 'crouch' ? 1.1 : 1.6) * PXM; }
     const sw = Math.sin(this._swayT * 1.3) * .0025 + Math.sin(this._swayT * 2.1) * .0015, yaw = this.scopeYaw + sw, pitch = this.scopePitch + Math.cos(this._swayT * 1.7) * .002;
     this._view = { yaw, pitch, F, W, H, zb: null, wtop: null };
     const drawClip = (im, x0, top, w, h, d) => {   // desenează doar ce nu e ascuns de un zid mai apropiat (deasupra zidului se vede)

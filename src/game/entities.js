@@ -21,7 +21,8 @@ export class Vehicle{
     if(this.enemy)this.spr.setTint(0xb8a8a0);
     sc.vehicles.push(this);}
   get x(){return this.spr.x} get y(){return this.spr.y}
-  damage(d,src,bomb){if(!this.alive)return;if(this.armored&&!bomb){if(src&&src.isPlayer&&this.sc.time.now-(this.armT||0)>1500){this.armT=this.sc.time.now;this.sc.armoredHit(this);}return;}
+  damage(d,src,bomb){if(this.stance==='prone'&&src&&src!==this&&Math.random()<.3)return;   // culcat: unele gloanțe trec pe deasupra
+    if(!this.alive)return;if(this.armored&&!bomb){if(src&&src.isPlayer&&this.sc.time.now-(this.armT||0)>1500){this.armT=this.sc.time.now;this.sc.armoredHit(this);}return;}
     this.hp-=d;this.spr.setTintFill(0xffffff);this.sc.time.delayedCall(50,()=>{if(this.alive){this.spr.clearTint();if(this.enemy)this.spr.setTint(0xb8a8a0);}});if(this.hp<=0)this.wreck(src);}
   wreck(src){this.alive=false;this.hp=0;this.spr.clearTint().setTexture(this.V.wreck);if(this.tur)this.tur.setTint(0x3a3a36);this.spr.body.setVelocity(0,0);this.spr.body.setImmovable(true);this.spr.body.moves=false;
     if(this.driver)this.sc.exitTank(this.driver);ui.feed(t(this.kind==='jeep'?'feed.jeepDestroyed':'feed.tankDestroyed'),true);this.sc.explode(this.x,this.y,{r:this.kind==='jeep'?90:140,dmg:this.kind==='jeep'?30:60,tankDmg:0},src,true);this.sc.onVehicleDown&&this.sc.onVehicleDown(this,src);}
@@ -52,7 +53,7 @@ export class Soldier{
     let tk=o.tex||(isPlayer?'player':'bot');if(!sc.textures.exists('spr_'+tk)&&!sc.textures.exists(tk))tk='bot';this.art=sc.textures.exists('spr_'+tk);this.tk=tk;this.walk=this.art&&sc.textures.exists('spr_'+tk+'_w7');this.wade=this.art&&sc.textures.exists('spr_'+tk+'_s7');   // desen nou (imagine) dacă s-a încărcat, altfel cel din cod
     this.sprite=sc.physics.add.image(0,0,this.art?'spr_'+tk:tk).setDepth(isPlayer?11:10);
     this.sprite.soldier=this;{const fw=this.sprite.frame.realWidth,fh=this.sprite.frame.realHeight,r=Math.round(10/(SS*K));this.sprite.body.setCircle(r,fw/2-r,fh/2-r);}
-    this.mz=this.art?30:14;this.mp=0;   // unde e gura țevii față de centrul soldatului
+    this.mz=this.art?42:14;this.mp=0;   // unde e gura țevii față de centrul soldatului
     this.sprite.setScale(SS*K);this.sprite.setCollideWorldBounds(true);
     this.sprite.disableBody(true,true);
     this.chute=sc.add.image(0,0,isPlayer?'chute':'chuteBot').setScale(K).setDepth(isPlayer?31:30).setVisible(false);
@@ -89,6 +90,9 @@ export class Soldier{
       if(this.alive&&this.state==='ground'&&!this.vehicle&&this.walk){const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y),b='spr_'+this.tk;
         const sc=this.sc,wet=this.wade&&!sc.ice&&sc.terrain(this.x,this.y)==='water';// după un foc ține pușca la ochi 1,5 s (merge cu ea la ochi; pe loc: poziția de tragere, cu recul imediat după glonț)
         const since=sc.time.now-(this.lastShot||-1e9),aim=since<1500&&sc.textures.exists(b+'_a1');
+        if(this.stance==='prone'&&!wet&&sc.textures.exists('spr_dead_'+this.tk)){   // culcat pe burtă: corpul întins, cu capul înainte; când se târăște, se „întinde” ușor
+          if(sp>8)this.legT+=sp*dt*.12;const k=SS*K*.92;this.sprite.setScale(k*(1+Math.sin(this.legT*1.6)*(sp>8?.04:0)),k);if(this.sprite.texture.key!=='spr_dead_'+this.tk)this.sprite.setTexture('spr_dead_'+this.tk);return;}
+        {const k=SS*K*(this.stance==='crouch'?.9:1);if(this.sprite.scaleY!==k)this.sprite.setScale(k);}   // tiptil: aplecat (puțin mai mic)
         let f=wet?b+'_s0':aim?(since<110&&sc.textures.exists(b+'_f1')?b+'_f1':b+'_f0'):b;if(sp>15){this.legT+=sp*dt*(wet?.07:.08);const i=Math.floor(this.legT)%8;f=wet?b+'_s'+i:aim?b+'_a'+i:i?b+'_w'+i:b;}else this.legT=0;
         if(this.sprite.texture.key!==f)this.sprite.setTexture(f);}
       return;}
@@ -113,7 +117,7 @@ export class Soldier{
     if(src&&src.isPlayer&&!this.isPlayer&&this.sc.hitMark)this.sc.hitMark(this,was&&!this.alive);
     else if(this.isPlayer&&!raw&&d>0&&this.sc.playerHurt)this.sc.playerHurt(d);}
   unflash(){this.sprite.clearTint();if(this.tint)this.sprite.setTint(this.tint);}
-  die(src){
+  die(src){this.stance='stand';
     if(this.vehicle){const T=this.vehicle;T.driver=null;T.spr.body.setVelocity(0,0);this.vehicle=null;}
     this.alive=false;this.hp=0;this.reloading=false;this.dig=null;this.hidden=false;
     this.sprite.disableBody(false,false);this.sprite.setVisible(false);this.chute.setVisible(false);

@@ -1,3 +1,5 @@
+import pkg from '../../package.json';
+const CB='?v='+pkg.version;   // la fiecare versiune nouă, telefonul descarcă din nou imaginile (nu le ia pe cele vechi din cache)
 import Phaser from 'phaser';
 import { t } from '../i18n.js';
 import { ui } from '../ui/hud.js';
@@ -19,13 +21,13 @@ const REAL={grass:'tex/grass.jpg',forest:'tex/forest.jpg',snow:'tex/snow.jpg',sa
 const REAL_SET={summer:{ground:'grass',rough:{key:'gravel'},road:{key:'dirt'}},autumn:{ground:'forest',rough:{key:'gravel'},road:{key:'dirt'}},winter:{ground:'snow',rough:{key:'gravel',tint:'rgba(235,242,250,.5)'},road:{key:'dirt',tint:'rgba(235,240,245,.35)'}},desert:{ground:'sand',rough:{key:'gravel',tint:'rgba(200,150,80,.3)'},road:{key:'dirt',tint:'rgba(210,170,110,.25)'}}};
 const TILE=128;   // câți pixeli de hartă acoperă o textură de 512 px
 export class Play extends Phaser.Scene{
-  preload(){for(const [k,f] of Object.entries(REAL))if(!this.textures.exists('real_'+k))this.load.image('real_'+k,f);
+  preload(){for(const [k,f] of Object.entries(REAL))if(!this.textures.exists('real_'+k))this.load.image('real_'+k,f+CB);
     // desene pentru soldați, pietre și lăzi (public/sprites); dacă lipsesc, rămân cele desenate din cod
     const SP=['wbridge0','wbridge1','wbridge2','wbridge3','wbridge4','f_table','f_shelf','f_barrel','f_barrels','f_sacks','f_fire','f_logs','f_rtable','f_ammo','dead','rock','crate','crateOpen','floor_planks','floor_stone','floor_tiles','cross','hole','grave0','grave1','grave2','grave3','grave4'];for(const k of ['player','bot','enemy','officer']){SP.push(k,'dead_'+k);for(let i=1;i<8;i++)SP.push(k+'_w'+i);for(let i=0;i<8;i++)SP.push(k+'_s'+i,k+'_a'+i);SP.push(k+'_f0',k+'_f1');}
     for(const m of ['plaster','stone','brick','wood'])for(const d of ['h','v'])SP.push('wall_'+m+'_'+d,'post_'+m+'_'+d);
     for(const [p,n] of [['tree_s',6],['tree_a',8],['tree_w',6],['rug',12],['bed',14]])for(let i=0;i<n;i++)SP.push(p+i);
     for(const k of ['plant0','plant1','plant2','plant3','books','lantern','lamp','globe'])SP.push('prop_'+k);
-    for(const k of SP)if(!this.textures.exists('spr_'+k))this.load.image('spr_'+k,'sprites/'+k+(k.startsWith('floor_')?'.jpg':'.png'));}
+    for(const k of SP)if(!this.textures.exists('spr_'+k))this.load.image('spr_'+k,'sprites/'+k+(k.startsWith('floor_')?'.jpg':'.png')+CB);}
   constructor(){super('play');}
   init(d){this.mission=d.mission?{...d.mission,objs:d.mission.objs.map(o=>({...o}))}:null;this.bonus=d.bonus||null;if(this.mission){d={...d,size:this.mission.size,seed:this.mission.seed,biome:this.mission.biome};}
     this.sizeKey=d.size||'medie';this.seed=d.seed??((Math.random()*2147483647)|0);
@@ -65,7 +67,7 @@ export class Play extends Phaser.Scene{
     this.zone={cx:W/2,cy:W/2,r:W*ZF[0],phase:0,t:0,dur:1,state:'idle',next:null,from:null};
     this.zoneG=this.add.graphics().setDepth(25);this.aimG=this.add.graphics().setDepth(9.5);this.digG=this.add.graphics().setDepth(40);
     this.shovel=this.add.image(0,0,'shovel').setScale(K).setDepth(12).setVisible(false);
-    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,R,H,Q,F,G,B,ONE,TWO,THREE,SPACE',false);  // false = nu bloca tastele pentru câmpurile de text din pagină
+    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,R,H,Q,F,G,B,ONE,TWO,THREE,SPACE,C,X',false);  // false = nu bloca tastele pentru câmpurile de text din pagină
     this.input.mouse.disableContextMenu();
     this.input.on('pointerdown',p=>{if(p.wasTouch&&p.downElement!==this.game.canvas)return;if(this.player.state==='heli'&&p.leftButtonDown())this.playerJump();});
     this.input.on('wheel',()=>{const P=this.player;if(P.state==='ground'&&P.alive&&!P.vehicle)P.cycle();});
@@ -314,7 +316,7 @@ export class Play extends Phaser.Scene{
     this.cam.flash(250,255,220,130);this.stats.cache=true;ui.feed(t('feed.cache'),true);this.float(P.x,P.y-30,t('float.cache'),'#ffe08a');}
   los(x1,y1,x2,y2){const L=this._ln||(this._ln=new Phaser.Geom.Line());L.setTo(x1,y1,x2,y2);const a=Math.min(x1,x2),b=Math.max(x1,x2),c=Math.min(y1,y2),d=Math.max(y1,y2);
     for(const r of this.wallRects){if(r.right<a||r.x>b||r.bottom<c||r.y>d)continue;if(Phaser.Geom.Intersects.LineToRectangle(L,r))return false;}return true;}
-  findEnemy(me,range){let best=null,bd=range;for(const s of this.soldiers){if(s===me||!s.alive||s.state!=='ground'||(me.team&&s.team===me.team))continue;const d=Math.hypot(s.x-me.x,s.y-me.y);if(s.hidden&&d>150)continue;if(d<bd&&this.los(me.x,me.y,s.x,s.y)){bd=d;best=s;}}return best;}
+  findEnemy(me,range){let best=null,bd=range;for(const s of this.soldiers){if(s===me||!s.alive||s.state!=='ground'||(me.team&&s.team===me.team))continue;const d=Math.hypot(s.x-me.x,s.y-me.y);if(s.hidden&&d>150)continue;const sm=this.time.now-(s.lastShot||-1e9)<1500?1:s.stance==='prone'?.45:s.stance==='crouch'?.7:1;if(d>range*sm)continue;if(d<bd&&this.los(me.x,me.y,s.x,s.y)){bd=d;best=s;}}return best;}
   // reacție la lovituri: un X mic pe țintă (roșu la eliminare) și un clic; când ești lovit, ecranul tremură puțin
   // bară de viață discretă deasupra fiecărui soldat (și a ta): mai ștearsă când e plină; verde → galben → roșu
   drawHpBars(){if(!this.hpG||!this.hpG.scene)this.hpG=this.add.graphics().setDepth(45);const g=this.hpG;g.clear();if(this.scoped)return;const vw=this.cam.worldView;
@@ -476,13 +478,16 @@ export class Play extends Phaser.Scene{
         touch.taps.clear();return;}}
     if(P.plant){const tg=P.plant.target;if(moving||fire||!tg.alive){P.plant=null;}else{P.sprite.body.setVelocity(0,0);P.plant.t+=dt;
         if(P.plant.t>=PLANT){P.plant=null;this.armCharge(tg);}touch.taps.clear();return;}}
-    const tr=this.terrain(P.x,P.y),wm=this.mul(tr,false);P.wet=tr==='water';P.rough=tr==='rough';P.sprite.body.setVelocity(mx*210*wm,my*210*wm);
+    const tr=this.terrain(P.x,P.y),wm=this.mul(tr,false);P.wet=tr==='water';P.rough=tr==='rough';const stv=P.stance==='prone'?48:P.stance==='crouch'?100:175;P.sprite.body.setVelocity(mx*stv*wm,my*stv*wm);   // în picioare / tiptil / pe burtă
     P.still=moving?0:P.still+dt;P.hidden=onHole&&P.still>.3;P.sprite.setAlpha(P.hidden?.5:1);
     if(fire)P.tryShoot(time,ang,tx,ty);
     if(JD(k.R)||tap('reload'))P.reload(time);if(JD(k.ONE))P.switchTo(0);if(JD(k.TWO))P.switchTo(1);if(JD(k.THREE))P.switchTo(2);if(JD(k.Q)||tap('swap'))P.cycle();
     if((JD(k.H)||tap('heal'))&&P.medkits>0&&P.hp<P.maxHp){P.medkits--;P.hp=Math.min(P.maxHp,P.hp+50);this.float(P.x,P.y-26,t('float.heal'),'#8dff8a');}
     if(JD(k.G)||tap('nade')){if(P.grenades>0){P.grenades--;this.throwGrenade(P,gp.x,gp.y);}else this.float(P.x,P.y-26,t('float.noGrenades'),'#ddd');}
     if((JD(k.B)||tap('air'))&&P.strikes>0)this.callStrike(gp.x,gp.y);
+    // C = tiptil, X = pe burtă (încă o dată: te ridici)
+    if(JD(k.C)||tap('crouch')){P.stance=P.stance==='crouch'?'stand':'crouch';this.float(P.x,P.y-26,t('stance.'+P.stance),'#ddd');}
+    if(JD(k.X)||tap('prone')){P.stance=P.stance==='prone'?'stand':'prone';this.float(P.x,P.y-26,t('stance.'+P.stance),'#ddd');}
     if(JD(k.F)||tap('dig')){if(onHole)this.float(P.x,P.y-26,t('float.inHole'),'#ddd');else if(P.wet)this.float(P.x,P.y-26,t('float.noDigWater'),'#ddd');else{P.dig={t:0,x:P.x,y:P.y};P.hidden=false;}}
     let nv=null;for(const V of this.vehicles){if(!V.alive||V.driver||V.enemy)continue;if(Math.hypot(V.x-P.x,V.y-P.y)<V.V.reach){nv=V;break;}}this.nearVeh=nv;
     this.plantT=this.mission?this.plantTarget():null;if(this.plantT===this.enemyTank&&!P.hasBomb)this.plantT=null;
