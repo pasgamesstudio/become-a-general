@@ -29,25 +29,30 @@ function setupBus(){
   curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*3.2)/Math.tanh(3.2);}
   const m=sr*.6|0;wn=actx.createBuffer(1,m,sr);const w=wn.getChannelData(0);for(let i=0;i<m;i++)w[i]=Math.random()*2-1;
 }
-// tip armă: [pocnet Hz, corp Hz, durata corpului s, bubuit Hz de start, tărie bubuit, volum, ecou]
-const GUN={pistol:[3200,1700,.07,160,.5,.75,.55],smg:[3600,2100,.05,150,.35,.6,.45],rifle:[2800,1500,.1,140,.7,.95,.7],
-  shotgun:[2000,900,.18,110,1,1.05,.8],sniper:[2400,1100,.16,120,1.1,1.15,1],javelin:[900,500,.35,80,.8,.9,.8]};
+// tip armă: [durata detunăturii s, culoare (Hz unde e „mușcătura”), tărie bubuit, volum, coadă în aer]
+const GUN={pistol:[.085,2600,.45,.8,.10],smg:[.06,3000,.3,.62,.08],rifle:[.11,2200,.6,1,.13],
+  shotgun:[.2,1500,.9,1.1,.18],sniper:[.17,1800,1,1.2,.2],javelin:[.35,900,.7,.9,.2]};
 export function shot(kind,dist,dx){
   if(muted||!actx)return;setupBus();const P=GUN[kind]||GUN.rifle,far=Math.min(1,dist/1500);if(far>=1)return;
-  try{const t=actx.currentTime+dist/3400*.25,v=P[5]*Math.pow(1-far,1.6),r=.92+Math.random()*.16;   // de departe: mai încet, ceva mai târziu, fără frecvențele înalte
-    const pan=actx.createStereoPanner?actx.createStereoPanner():null,out=actx.createGain();out.gain.value=1;
-    const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=12000*Math.pow(1-far,2)+700;lp.connect(out);
+  try{const t=actx.currentTime+dist/3400*.25,v=P[3]*.75*Math.pow(1-far,1.6),r=.93+Math.random()*.14,D=P[0]*r;
+    const pan=actx.createStereoPanner?actx.createStereoPanner():null,out=actx.createGain();
+    const lp=actx.createBiquadFilter();lp.type='lowpass';lp.Q.value=.5;lp.frequency.value=15000*Math.pow(1-far,2.2)+900;lp.connect(out);   // de departe se pierd înaltele
     if(pan){pan.pan.value=Math.max(-.85,Math.min(.85,(dx||0)/700));out.connect(pan);pan.connect(bus);}else out.connect(bus);
-    // fără ecou la împușcături (cerut): sunet sec
-    const src=(o)=>{const s=actx.createBufferSource();s.buffer=wn;s.playbackRate.value=r;s.start(t,Math.random()*.3);s.stop(t+o);return s;};
-    // 1. pocnetul: zgomot foarte scurt, doar înalte
-    {const s=src(.03),hp=actx.createBiquadFilter(),g=actx.createGain();hp.type='highpass';hp.frequency.value=P[0]*r;g.gain.setValueAtTime(v*1.1*(1-far*.8),t);g.gain.exponentialRampToValueAtTime(.001,t+.018);s.connect(hp);hp.connect(g);g.connect(lp);}
-    // 2. corpul: zgomot filtrat, ușor distorsionat (sunet aspru)
-    {const s=src(P[2]+.05),bp=actx.createBiquadFilter(),g=actx.createGain();bp.type='lowpass';bp.frequency.setValueAtTime(P[1]*1.8*r,t);bp.frequency.exponentialRampToValueAtTime(P[1]*.35,t+P[2]);bp.Q.value=.7;
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.9,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);const sh=mkShape();s.connect(bp);bp.connect(g);g.connect(sh);sh.connect(lp);}
-    // 3. bubuitul: ton jos care coboară repede
-    {const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.setValueAtTime(P[3]*r,t);o.frequency.exponentialRampToValueAtTime(38,t+.09+P[4]*.06);
-      g.gain.setValueAtTime(v*P[4]*.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.12+P[4]*.1);o.connect(g);g.connect(lp);o.start(t);o.stop(t+.3);}
+    const src=(len)=>{const s=actx.createBufferSource();s.buffer=wn;s.playbackRate.value=r;s.start(t,Math.random()*.3);s.stop(t+len);return s;};
+    // 1. detunătura: zgomot pe toată banda (fără rezonanțe, ca să nu sune „a găleată”), care se întunecă repede
+    {const s=src(D+.05),hp=actx.createBiquadFilter(),pk=actx.createBiquadFilter(),sw=actx.createBiquadFilter(),g=actx.createGain();
+      hp.type='highpass';hp.frequency.value=90;pk.type='peaking';pk.frequency.value=P[1]*r;pk.Q.value=.6;pk.gain.value=5;
+      sw.type='lowpass';sw.Q.value=.4;sw.frequency.setValueAtTime(16000,t);sw.frequency.exponentialRampToValueAtTime(2200,t+D);
+      g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(v*.25,t+D*.25);g.gain.exponentialRampToValueAtTime(.001,t+D);
+      s.connect(hp);hp.connect(pk);pk.connect(sw);sw.connect(g);g.connect(lp);}
+    // 2. pocnetul: clic foarte scurt, doar înalte
+    {const s=src(.012),hp=actx.createBiquadFilter(),g=actx.createGain();hp.type='highpass';hp.frequency.value=3500;g.gain.setValueAtTime(v*1.3*(1-far),t);g.gain.exponentialRampToValueAtTime(.001,t+.007);s.connect(hp);hp.connect(g);g.connect(lp);}
+    // 3. lovitura în piept: ton jos, scurt
+    {const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.setValueAtTime(95*r,t);o.frequency.exponentialRampToValueAtTime(42,t+.07);
+      g.gain.setValueAtTime(v*P[2]*.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.09+P[2]*.05);o.connect(g);g.connect(lp);o.start(t);o.stop(t+.2);}
+    // 4. coada în aer liber: un fâșâit jos care se stinge (nu ecou cu repetări)
+    {const L=.3+P[4]*1.5,s=src(L),f=actx.createBiquadFilter(),g=actx.createGain();f.type='lowpass';f.frequency.setValueAtTime(1600,t);f.frequency.exponentialRampToValueAtTime(300,t+L);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*P[4]*(1+far),t+.015);g.gain.exponentialRampToValueAtTime(.001,t+L);s.connect(f);f.connect(g);g.connect(lp);}
   }catch(e){}
 }
 /* explozie: bubuit adânc + vuiet lung + ecou */
