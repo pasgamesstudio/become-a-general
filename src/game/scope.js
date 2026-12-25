@@ -152,7 +152,7 @@ export const ScopeMixin = {
       const a = yaw + Math.atan((x - W / 2) / F), r = this.scopeCast(P.x, P.y, a, maxD), d = r.d * Math.cos(a - yaw); zb[x] = d;
       if (r.d < Infinity) {
         const top = hor - (H_WALL - EYE) * F / d, bot = hor + EYE * F / d; wtop[x] = top;
-        if (wtOk) { const hx = P.x + Math.cos(a) * r.d, hy = P.y + Math.sin(a) * r.d, cw = r.side ? hx : hy, cell = Math.floor(cw / tw), wv = ART['wall_' + (WALLMAT[biome] || 'wood') + '_win'], tex = hash(cell * 7.3 + (r.side ? hy : hx) * .01 | 0, cell) < .35 && ok(wv) ? wv : wt, u = ((cw % tw) + tw) % tw / tw; X.drawImage(tex, Math.min(tex.naturalWidth - 1, u * tex.naturalWidth | 0), 0, 1, tex.naturalHeight, x, top, 1, bot - top); if (r.side) { X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(x, top, 1, bot - top); } }
+        if (wtOk) { const hx = P.x + Math.cos(a) * r.d, hy = P.y + Math.sin(a) * r.d, cw = r.side ? hx : hy, cell = Math.floor(cw / tw), wv = ART['wall_' + (WALLMAT[biome] || 'wood') + '_win'], tex = hash(cell * 7.3 + Math.round((r.side ? hy : hx) / 10), cell * 1.7 + (r.side ? 3 : 7)) < .35 && ok(wv) ? wv : wt, u = ((cw % tw) + tw) % tw / tw; X.drawImage(tex, Math.min(tex.naturalWidth - 1, u * tex.naturalWidth | 0), 0, 1, tex.naturalHeight, x, top, 1, bot - top); if (r.side) { X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(x, top, 1, bot - top); } }
         else { X.fillStyle = wc[r.side]; X.fillRect(x, top, 1, bot - top); }
       }
     }
