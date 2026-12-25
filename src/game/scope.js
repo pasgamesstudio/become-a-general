@@ -25,6 +25,7 @@ function loadArt() {
   for (const tk of ['p', 'e', 'bot', 'officer']) for (let i = 0; i < 6; i++) { L('R_' + tk + i, 'sold_' + tk + i + '.png'); L('L_' + tk + i, 'solL_' + tk + i + '.png'); L('F_' + tk + i, 'solF_' + tk + i + '.png'); L('B_' + tk + i, 'solB_' + tk + i + '.png');
     for (const v of ['R', 'L', 'F', 'B']) { L(v + 'a_' + tk + i, 'sol' + v + 'a_' + tk + i + '.png'); if (i < 2) L(v + 'f_' + tk + i, 'sol' + v + 'f_' + tk + i + '.png'); } }
   for (const tk of ['p', 'e', 'bot', 'officer']) L('D_' + tk, 'solD_' + tk + '.png');
+  L('cross', 'cross.png'); for (let i = 0; i < 5; i++) L('grave' + i, 'grave' + i + '.png');
 }
 // unde e capul și corpul în fiecare set de cadre (fracțiuni din lățime): din profil spre dreapta/stânga, din față, din spate
 const SET = { R: { head: .56, body: .394, bw: .2 }, L: { head: .44, body: .606, bw: .2 }, F: { head: .542, body: .531, bw: .34 }, B: { head: .502, body: .465, bw: .37 } };
@@ -36,6 +37,7 @@ const hash = (x, y) => { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.54
 
 export const ScopeMixin = {
   scopeInit() {
+    this.graves = [];   // crucile soldaților căzuți (se golește la fiecare misiune)
     this.scoped = false; this.scopeZoom = this.scopeZoom || 1;
     if (!this._scopeEl) {
       const wrap = document.createElement('div'); wrap.id = 'scopeView';
@@ -163,7 +165,7 @@ export const ScopeMixin = {
     for (const p of N.bushes || []) sp.push({ k: 'img', img: biome === 'winter' || biome === 'desert' ? 'rock' : 'bush', x: p.x, y: p.y, h: (biome === 'winter' || biome === 'desert' ? .5 : .9) * PXM });
     for (const p of this.campProps || []) sp.push({ k: 'img', img: p.k, x: p.x, y: p.y, h: p.h });
     for (const s of this.soldiers) if (s !== P && s.sprite.visible && s.alive && s.state === 'ground') sp.push({ k: 's', o: s, x: s.x, y: s.y });
-      else if (s !== P && !s.alive && s.sprite.visible && s.sprite.alpha > .05) sp.push({ k: 'dead', o: s, x: s.x, y: s.y });
+    for (const g of this.graves || []) sp.push({ k: 'grave', x: g.x, y: g.y, gi: g.gi });
     for (const o of sp) { o.dx = o.x - P.x; o.dy = o.y - P.y; o.d = Math.hypot(o.dx, o.dy); }
     sp.sort((a, b) => b.d - a.d);
     const crown = CROWN[biome] || CROWN.summer, cr = Math.cos(yaw + Math.PI / 2), sr = Math.sin(yaw + Math.PI / 2);
@@ -173,6 +175,10 @@ export const ScopeMixin = {
       if (Math.abs(ang) > f * .8 || o.d > maxD) continue;
       const d = o.d * Math.cos(ang); if (d < 20) continue;
       const sx = W / 2 + Math.tan(ang) * F, ground = hor + EYE * F / d;
+      if (o.k === 'grave') {   // crucea de lemn, în picioare pe pământ (~1 m)
+        const im = ok(ART['grave' + o.gi]) ? ART['grave' + o.gi] : ART.cross; if (ok(im)) { const h = H_MAN * .55 * F / d, w = h * im.naturalWidth / im.naturalHeight; drawClip(im, sx - w / 2, ground - h * .9, w, h, d); }
+        continue;
+      }
       if (o.k === 'dead') {   // căzut la pământ, culcat pe sol
         const s = o.o, tk = s.tex === 'officer' || s.cmd ? 'officer' : s.team === 'e' ? 'e' : s.team === 'p' ? 'p' : 'bot', im = ART['D_' + tk];
         if (ok(im)) { const w = H_MAN * F / d, h = w * im.naturalHeight / im.naturalWidth; X.globalAlpha = s.sprite.alpha; drawClip(im, sx - w / 2, ground - h * .92, w, h, d); X.globalAlpha = 1; }

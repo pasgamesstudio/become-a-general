@@ -116,10 +116,11 @@ export class Soldier{
   die(src){
     if(this.vehicle){const T=this.vehicle;T.driver=null;T.spr.body.setVelocity(0,0);this.vehicle=null;}
     this.alive=false;this.hp=0;this.reloading=false;this.dig=null;this.hidden=false;
-    this.sprite.disableBody(false,false);this.sprite.setVisible(true).setAlpha(1).clearTint().setTexture(this.art&&this.sc.textures.exists('spr_dead_'+this.tk)?'spr_dead_'+this.tk:this.art&&this.sc.textures.exists('spr_dead')?'spr_dead':'dead').setDepth(3).setScale(SS*K);this.chute.setVisible(false);
-    {const sp=this.sprite,r0=sp.rotation,ang=src&&src!==this&&src.x!=null?Math.atan2(this.y-src.y,this.x-src.x):r0,fin=ang+(Math.random()-.5)*.6,sg=Math.random()<.5?-1:1;   // cade pe spate, cu capul în direcția opusă celui care a tras
-      sp.setRotation(fin+sg*.7).setScale(SS*K*.8);this.sc.tweens.add({targets:sp,rotation:fin,scale:SS*K,duration:280,ease:'Quad.out'});}
-    {const sp=this.sprite;this.sc.time.delayedCall(3500,()=>{if(!this.alive&&sp.active)this.sc.tweens.add({targets:sp,alpha:0,duration:1500,onComplete:()=>{if(!this.alive)sp.setVisible(false);}});});}   // după câteva secunde, corpul dispare
+    this.sprite.disableBody(false,false);this.sprite.setVisible(false);this.chute.setVisible(false);
+    // ca în Worms: în locul soldatului căzut apare o cruce de lemn (cu casca pe ea), care „răsare” din pământ
+    {const sc=this.sc,gi=Math.floor(Math.random()*5),key=sc.textures.exists('spr_grave'+gi)?'spr_grave'+gi:sc.textures.exists('spr_cross')?'spr_cross':null;   // o piatră de mormânt la întâmplare (și pentru tine)
+      if(key){const k=52/sc.textures.get(key).getSourceImage().height,cr=sc.add.image(this.x,this.y+6,key).setOrigin(.5,.84).setDepth(3.5).setScale(k,0);
+        sc.tweens.add({targets:cr,scaleY:k,duration:380,ease:'Back.out'});(sc.graves||(sc.graves=[])).push({x:this.x,y:this.y,img:cr,gi});}}
     if(src&&src!==this)src.kills++;
     const items=[];for(const i of [1,2]){const p=this.weapons[i];if(p&&p.mag+p.reserve>0)items.push({type:'weapon',id:p.id,ammo:p.mag+p.reserve});}
     if(this.grenades)items.push({type:'grenade',n:this.grenades});if(this.medkits)items.push({type:'medkit',n:this.medkits});
