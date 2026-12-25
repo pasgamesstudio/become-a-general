@@ -87,13 +87,18 @@ export class Soldier{
       if(on&&!this.shadow)this.shadow=this.sc.add.image(0,0,sp.texture.key).setTint(0x000000).setAlpha(.32).setDepth(sp.depth-.6);
       if(this.shadow){this.shadow.setVisible(on);if(on){const air=this.state==='air'?12:3;this.shadow.setTexture(sp.texture.key).setPosition(sp.x+air,sp.y+air*1.3).setRotation(sp.rotation).setScale(sp.scaleX*1.02).setAlpha(sp.alpha*.32);}}}
     if(this.art){if(L.visible)L.setVisible(false);   // desenul nou: picioarele alternează (4 cadre: stâng înainte, drept, drept înainte, drept)
-      if(this.alive&&this.state==='ground'&&!this.vehicle&&this.walk){const v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y),b='spr_'+this.tk;
+      if(this.alive&&this.state==='ground'&&!this.vehicle&&this.walk){let v=this.sprite.body.velocity,sp=Math.hypot(v.x,v.y),b='spr_'+this.tk;
+        // întoarcere naturală: corpul se rotește treptat spre unde țintește (nu instant, ca un titirez), iar pe loc face pași mici cât se întoarce
+        {const tg=this.sprite.rotation;if(this.vrot==null||!isFinite(this.vrot))this.vrot=tg;let d=tg-this.vrot;d=Math.atan2(Math.sin(d),Math.cos(d));
+          const mx=(this.isPlayer?10:7)*dt,st=Math.max(-mx,Math.min(mx,d*Math.min(1,dt*16)));this.vrot+=st;this.sprite.setRotation(this.vrot);
+          if(sp<=15&&Math.abs(st)>.003&&this.stance!=='prone'){this.legT+=Math.abs(st)*3.2;this.turnT=.18;}else if(this.turnT>0)this.turnT-=dt;
+          if(sp<=15&&this.turnT>0)sp=16.5;}   // pașii de pe loc folosesc cadrele de mers
         const sc=this.sc,wet=this.wade&&!sc.ice&&sc.terrain(this.x,this.y)==='water';// după un foc ține pușca la ochi 1,5 s (merge cu ea la ochi; pe loc: poziția de tragere, cu recul imediat după glonț)
         const since=sc.time.now-(this.lastShot||-1e9),aim=since<1500&&sc.textures.exists(b+'_a1');
         if(this.stance==='prone'&&!wet&&sc.textures.exists('spr_dead_'+this.tk)){   // culcat pe burtă: corpul întins, cu capul înainte; când se târăște, se „întinde” ușor
           if(sp>8)this.legT+=sp*dt*.12;const k=SS*K*.92;this.sprite.setScale(k*(1+Math.sin(this.legT*1.6)*(sp>8?.04:0)),k);if(this.sprite.texture.key!=='spr_dead_'+this.tk)this.sprite.setTexture('spr_dead_'+this.tk);return;}
         {const k=SS*K*(this.stance==='crouch'?.9:1);if(this.sprite.scaleY!==k)this.sprite.setScale(k);}   // tiptil: aplecat (puțin mai mic)
-        let f=wet?b+'_s0':aim?(since<110&&sc.textures.exists(b+'_f1')?b+'_f1':b+'_f0'):b;if(sp>15){this.legT+=sp*dt*(wet?.07:.08);const i=Math.floor(this.legT)%8;f=wet?b+'_s'+i:aim?b+'_a'+i:i?b+'_w'+i:b;}else this.legT=0;
+        let f=wet?b+'_s0':aim?(since<110&&sc.textures.exists(b+'_f1')?b+'_f1':b+'_f0'):b;if(sp>15){if(sp!==16.5)this.legT+=sp*dt*(wet?.07:.08);const i=Math.floor(this.legT)%8;f=wet?b+'_s'+i:aim?b+'_a'+i:i?b+'_w'+i:b;}else this.legT=0;
         if(this.sprite.texture.key!==f)this.sprite.setTexture(f);}
       return;}
     if(!this.alive||this.state!=='ground'||this.vehicle||!this.sprite.visible){if(L.visible)L.setVisible(false);return;}
